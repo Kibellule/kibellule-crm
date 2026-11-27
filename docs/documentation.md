@@ -13,9 +13,10 @@ Kibellule CRM réunit les anciens plugins **CRM Clients** (1.7.0) et **Canvas Ma
 
 ## 1. Installation
 
-1. Dans Super Productivity : **Paramètres › Plugins**, charger le fichier ZIP.
-2. Deux entrées apparaissent dans le menu : **CRM** et **Canvas**, avec deux raccourcis clavier configurables (« Ouvrir le CRM », « Ouvrir Canvas »).
-3. Une seule fois : créer un **dossier de tags « Clients »** dans le menu de gauche de SP (voir § 7).
+1. Dans Super Productivity : **Paramètres › Plugins**, charger le fichier ZIP et confirmer l'installation.
+2. **Activer le plugin** avec son interrupteur (liste « Plugins importés ») : dans SP 20.1.0, un plugin chargé depuis un ZIP est désactivé juste après l'installation (constaté en compilant SP 20.1.0, version web).
+3. Deux entrées apparaissent dans le menu : **CRM** et **Canvas**, avec deux raccourcis clavier configurables (« Ouvrir le CRM », « Ouvrir Canvas »).
+4. Une seule fois : créer un **dossier de tags « Clients »** dans le menu de gauche de SP (voir § 7).
 
 > ⚠️ **Mise à jour** : charger le nouveau ZIP **sans supprimer** le plugin (les données sont gardées). **Supprimer** le plugin efface le CRM et tous les canvas. Un rappel de sauvegarde s'affiche dans le tableau de bord du CRM et dans la liste des canvas tous les 30 jours.
 >

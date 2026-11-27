@@ -15,8 +15,9 @@ Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0
 ## Installation
 
 1. Télécharge `kibellule-crm-<version>.zip` dans les [Releases](https://github.com/Kibellule/kibellule-crm/releases).
-2. Dans Super Productivity : **Paramètres › Plugins**, charge le fichier ZIP.
-3. Les entrées **CRM** et **Canvas** apparaissent dans le menu. Au premier lancement de Canvas, deux canvas tutoriels (français et anglais) présentent le plugin.
+2. Dans Super Productivity : **Paramètres › Plugins**, charge le fichier ZIP et confirme l'installation.
+3. **Active le plugin** avec son interrupteur, dans la liste des plugins importés : il est désactivé juste après l'installation.
+4. Les entrées **CRM** et **Canvas** apparaissent dans le menu. Au premier lancement de Canvas, deux canvas tutoriels (français et anglais) présentent le plugin.
 
 > ⚠️ **Mise à jour** : charge le nouveau ZIP **sans supprimer** le plugin, tes données sont gardées. **Supprimer** le plugin efface le CRM et tous les canvas. Pense aux sauvegardes (CRM › Paramètres, et bouton Sauvegarde dans Canvas).
 
@@ -51,7 +52,7 @@ Organisation des sources : voir la section « Architecture » de la [documentati
 - **CRM**: a simple CRM for freelancers. Contacts, companies, opportunities and pipeline, interactions, quotes and invoices, follow-ups, profitability, built on Super Productivity's projects, tasks, tags and time tracking.
 - **Canvas**: free-form boards mixing Markdown notes, lists, web links, photos, documents and kDrive files, which can be linked to a client or a project.
 
-**Install**: download the ZIP from the [Releases](https://github.com/Kibellule/kibellule-crm/releases), then in Super Productivity go to **Settings › Plugins** and upload it. To update, upload the new ZIP **without removing** the plugin: removing it erases all its data.
+**Install**: download the ZIP from the [Releases](https://github.com/Kibellule/kibellule-crm/releases), then in Super Productivity go to **Settings › Plugins**, upload it and **turn the plugin on** with its toggle (it is disabled right after installation). To update, upload the new ZIP **without removing** the plugin: removing it erases all its data.
 
 The interface follows Super Productivity's language (French, or English for every other language). The full documentation is in French.
 
