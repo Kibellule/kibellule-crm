@@ -9,6 +9,9 @@ Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0
 
 ![Tableau de bord du CRM (données fictives)](docs/images/tableau-de-bord.jpg)
 
+![Canvas](docs/images/Canva.jpg)
+
+
 ## Installation
 
 1. Télécharge `kibellule-crm-<version>.zip` dans les [Releases](https://github.com/Kibellule/kibellule-crm/releases).
