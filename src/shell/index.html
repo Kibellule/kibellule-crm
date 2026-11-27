@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kibellule CRM</title>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #f3f4f6; }
+  :root[data-theme="dark"] body { background: #16181c; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  iframe[hidden] { display: none; }
+  #boot { padding: 20px; font: 14px system-ui, sans-serif; color: #6b7280; }
+</style>
+</head>
+<body>
+<div id="boot"></div>
+<script>
+/* Kibellule CRM – page d'accueil de l'interface.
+   Les deux parties (CRM et Canvas) gardent chacune leur page complète, chargée dans un cadre intérieur :
+   elles ne partagent ni styles ni variables. Cette page :
+   - choisit la partie à afficher (entrée de menu CRM ou Canvas, lue auprès de plugin.js) ;
+   - transmet à plugin.js les messages des deux parties (SP n'accepte que les messages de ce cadre-ci) ;
+   - relie les deux parties (ouvrir ou créer un canvas depuis une fiche du CRM). */
+(function () {
+  'use strict';
+  const APPS = __APPS__;
+  const boot = document.getElementById('boot');
+  const frames = {};
+  let current = null;
+  let pendingCanvas = null;
+
+  function waitForApi() {
+    return new Promise((resolve, reject) => {
+      let n = 0;
+      (function tick() {
+        if (window.PluginAPI) return resolve(window.PluginAPI);
+        if (++n > 200) return reject(new Error('PluginAPI introuvable'));
+        setTimeout(tick, 50);
+      })();
+    });
+  }
+
+  /* ---------- Messages vers plugin.js (pour cette page et pour les deux parties) ---------- */
+  let seq = 0;
+  const waiting = new Map(); // id envoyé à SP → fonction de réponse
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (e.source === window.parent) {
+      if ((d.type === 'PLUGIN_MESSAGE_RESPONSE' || d.type === 'PLUGIN_MESSAGE_ERROR') && waiting.has(d.messageId)) {
+        const cb = waiting.get(d.messageId);
+        waiting.delete(d.messageId);
+        cb(d);
+      }
+      return;
+    }
+    const app = Object.keys(frames).find((k) => frames[k].contentWindow === e.source);
+    if (!app || d.type !== 'PLUGIN_MESSAGE') return;
+    fromApp(e.source, d.messageId, d.message);
+  });
+  function post(message, cb) {
+    const id = 'kb-' + Date.now() + '-' + (++seq);
+    waiting.set(id, cb);
+    window.parent.postMessage({ type: 'PLUGIN_MESSAGE', messageId: id, message }, '*');
+    return id;
+  }
+  function toPlugin(message, timeout) {
+    return new Promise((resolve, reject) => {
+      const id = post(message, (d) => (d.type === 'PLUGIN_MESSAGE_RESPONSE' ? resolve(d.result) : reject(new Error(d.error || 'Erreur'))));
+      setTimeout(() => { if (waiting.has(id)) { waiting.delete(id); reject(new Error('plugin.js ne répond pas')); } }, timeout || 60000);
+    });
+  }
+  function answer(win, messageId, result) {
+    win.postMessage({ type: 'PLUGIN_MESSAGE_RESPONSE', messageId, result }, '*');
+  }
+  async function fromApp(win, messageId, message) {
+    const m = message && typeof message === 'object' ? message : {};
+    if (m.type === 'takePendingOpen') { const id = pendingCanvas; pendingCanvas = null; answer(win, messageId, { ok: true, id }); return; }
+    if (m.type === 'canvasOpen') { show('canvas', String(m.id || '')); answer(win, messageId, { ok: true }); return; }
+    if (m.type === 'showView') { show(m.view === 'canvas' ? 'canvas' : 'crm'); answer(win, messageId, { ok: true }); return; }
+    if (m.type === 'canvasCreate') {
+      const r = await toPlugin(m, 15000).catch((e) => ({ ok: false, error: e.message }));
+      if (r && r.ok && r.id) show('canvas', r.id);
+      answer(win, messageId, r);
+      return;
+    }
+    // tout le reste (téléchargements, kDrive, liens, liste des canvas…) part tel quel vers plugin.js
+    post(m, (d) => win.postMessage({ type: d.type, messageId, result: d.result, error: d.error }, '*'));
+  }
+
+  /* ---------- Affichage d'une partie ---------- */
+  const API_LINE = '<script>window.PluginAPI = parent.PluginAPI;<\/script>';
+  function frameOf(app) {
+    if (frames[app]) return frames[app];
+    const f = document.createElement('iframe');
+    f.title = app === 'canvas' ? 'Canvas' : 'CRM';
+    f.hidden = true;
+    f.srcdoc = APPS[app].replace('<head>', '<head>' + API_LINE);
+    document.body.appendChild(f);
+    frames[app] = f;
+    return f;
+  }
+  function call(app, fn, arg) {
+    try { const w = frames[app] && frames[app].contentWindow; if (w && typeof w[fn] === 'function') { w[fn](arg); return true; } }
+    catch (e) { /* partie pas encore prête */ }
+    return false;
+  }
+  function show(app, canvasId) {
+    if (app !== 'canvas') app = 'crm';
+    if (canvasId) pendingCanvas = canvasId;
+    const f = frameOf(app);
+    const prev = current;
+    if (prev && prev !== app) { call(prev, '__kbOnHide'); frames[prev].hidden = true; }
+    f.hidden = false;
+    current = app;
+    boot.hidden = true;
+    if (app === 'canvas' && canvasId && call('canvas', '__kbOpenCanvas', canvasId)) pendingCanvas = null;
+    else if (prev && prev !== app) call(app, '__kbOnShow');
+    try { localStorage.setItem('kibellule-crm-view', app); } catch (e) { /* stockage indisponible */ }
+  }
+
+  async function init() {
+    let api;
+    try { api = await waitForApi(); }
+    catch (e) { boot.textContent = 'Impossible d’accéder à PluginAPI.'; return; }
+    let theme = null;
+    try { theme = api.cfg && api.cfg.theme; } catch (e) { /* ignoré */ }
+    if (!theme) theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+    let first = null;
+    try { first = await toPlugin({ type: 'takePendingView' }, 3000); } catch (e) { /* plugin.js absent */ }
+    let view = first && first.view;
+    if (!view) { try { view = localStorage.getItem('kibellule-crm-view'); } catch (e) { /* ignoré */ } }
+    show(view === 'canvas' ? 'canvas' : 'crm', first && first.canvasId);
+    // Une entrée de menu cliquée alors que l'interface est déjà affichée ne la recharge pas :
+    // on vient lire la demande auprès de plugin.js.
+    let busy = false;
+    setInterval(async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const r = await toPlugin({ type: 'takePendingView' }, 3000);
+        if (r && r.view) show(r.view, r.canvasId);
+      } catch (e) { /* ignoré */ }
+      busy = false;
+    }, 400);
+  }
+  init();
+})();
+</script>
+</body>
+</html>

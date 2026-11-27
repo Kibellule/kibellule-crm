@@ -1,0 +1,5 @@
+dist/
+plugin/
+tests/screenshots/
+node_modules/
+__pycache__/

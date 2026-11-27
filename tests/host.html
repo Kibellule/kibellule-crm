@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%}#view{position:absolute;inset:0}iframe{width:100%;height:100%;border:0}</style></head>
+<body><div id="view"></div><script>
+window.LOG=[]; window.MENU=[]; window.DOWNLOADS=[];
+const LANG = new URLSearchParams(location.search).get('lang')||'fr';
+const store = window.STORE = JSON.parse(localStorage.getItem('mockstore')||'{}');
+const persist=()=>localStorage.setItem('mockstore',JSON.stringify(store));
+const hooks={};
+let handler=null, iframe=null;
+const base = {
+  cfg:{theme:'dark',platform:'desktop'}, Hooks:{PERSISTED_DATA_CHANGED:'p',LANGUAGE_CHANGE:'l',DATA_CHANGED:'d',TASK_CREATED:'taskCreated'},
+  async loadSyncedData(k){return store[k]??null}, async persistDataSynced(v,k){ if(v.length>256*1024) throw new Error('trop gros '+k); store[k]=v; persist(); },
+  async listSyncedDataKeys(p){return Object.keys(store).filter(k=>!p||k.startsWith(p))},
+  async getAllTags(){return [{id:'t1',title:'Ida ZOLH',icon:'person'}]}, async getAllProjects(){return [{id:'INBOX_PROJECT',title:'Inbox'}]},
+  async getTasks(){return []}, async getArchivedTasks(){return []}, async getCurrentContextTasks(){return []},
+  showSnack(s){LOG.push('snack:'+s.msg)}, registerHook(h,f){(hooks[h]=hooks[h]||[]).push(f)},
+};
+const iframeApi = new Proxy(Object.assign({}, base, {
+  async getCurrentLanguage(){return LANG}, async translate(k){return k}, async formatDate(d){return String(d)},
+}), {get:(t,p)=> p in t ? t[p] : (typeof p==='string' && p!=='then' ? (async()=>[]) : undefined)});
+window.mockIframeApi = iframeApi;
+const mainApi = Object.assign({}, base, {
+  getCurrentLanguage(){return LANG},
+  registerMenuEntry(c){MENU.push(c)}, registerShortcut(){}, onMessage(h){handler=h},
+  async downloadFile(n,t){DOWNLOADS.push(n)}, async setSecret(){}, async getSecret(){return null}, async deleteSecret(){},
+  async updateTask(){}, onUnload(){},
+  showIndexHtmlAsView(){ if(iframe) return; iframe=document.createElement('iframe'); iframe.id='plug';
+    const html=window.INDEX.replace('<head>','<head><script>window.PluginAPI=parent.mockIframeApi;<\/script>');
+    iframe.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-modals');
+    iframe.srcdoc=html; document.getElementById('view').appendChild(iframe); },
+});
+window.addEventListener('message', async (e)=>{
+  const d=e.data; if(!d||d.type!=='PLUGIN_MESSAGE') return;
+  if(!iframe || e.source!==iframe.contentWindow){ LOG.push('REJECTED source'); return; }
+  try{ const r=await handler(d.message); e.source.postMessage({type:'PLUGIN_MESSAGE_RESPONSE',messageId:d.messageId,result:r},'*'); }
+  catch(err){ e.source.postMessage({type:'PLUGIN_MESSAGE_ERROR',messageId:d.messageId,error:err.message},'*'); }
+});
+window.boot = (pluginJs)=>{ new Function('PluginAPI', pluginJs)(mainApi); };
+window.openMenu = (label)=>MENU.find(m=>m.label===label).onClick();
+</script></body></html>
