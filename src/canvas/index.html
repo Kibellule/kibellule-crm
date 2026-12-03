@@ -664,6 +664,17 @@
   "🏞 Fond": "🏞 Background",
   "🔗 Lien": "🔗 Link"
   };
+  Object.assign(EN, {
+    '« {f} » fait {s} : Canvas accepte les fichiers jusqu’à {max}, pour garder la synchronisation légère sur tous tes appareils. Pour un fichier plus lourd, utilise une tuile kDrive ou un lien.':
+      '“{f}” is {s}: Canvas accepts files up to {max}, to keep syncing light on all your devices. For a larger file, use a kDrive tile or a link.',
+    '📎 **{f}** : fichier trop lourd ({s}), non importé (limite : {max}).': '📎 **{f}**: file too large ({s}), not imported (limit: {max}).',
+    '{n} fichier(s) trop lourd(s) non importé(s) (limite : {max} par fichier).': '{n} file(s) too large, not imported (limit: {max} per file).',
+    'Fichier': 'File',
+  });
+  function tooBigMsg(name, size) {
+    return t('« {f} » fait {s} : Canvas accepte les fichiers jusqu’à {max}, pour garder la synchronisation légère sur tous tes appareils. Pour un fichier plus lourd, utilise une tuile kDrive ou un lien.',
+      { f: name || t('Fichier'), s: fmtSize(size), max: fmtSize(MAX_FILE_BYTES) });
+  }
   function t(fr, p) {
     let out = LANG === 'fr' ? fr : (EN[fr] != null ? EN[fr] : fr);
     if (p) out = out.replace(/\{(\w+)\}/g, (m, k) => (p[k] != null ? p[k] : m));
@@ -718,7 +729,11 @@
   /* Super Productivity limite chaque donnée enregistrée par un plugin à 256 Ko.
      Les fichiers plus gros sont découpés en morceaux de 200 Ko (une clé par morceau). */
   const CHUNK_CHARS = 200 * 1024;
-  const MAX_FILE_BYTES = 10 * 1024 * 1024; // limite choisie par le plugin, pour ne pas surcharger la synchro
+  /* Les photos et documents sont enregistrés dans les données synchronisées de Super Productivity, envoyées à chaque
+     appareil : on plafonne chaque fichier pour garder la synchronisation légère. Les photos sont recompressées pour
+     viser IMG_TARGET_BYTES ; au-delà de MAX_FILE_BYTES, un fichier est refusé avec un message (kDrive reste possible). */
+  const MAX_FILE_BYTES = 500 * 1024;
+  const IMG_TARGET_BYTES = 300 * 1024;
   const MAX_TEXT_NOTE_BYTES = 100 * 1024;  // au-delà, un fichier texte est joint comme document
   const MAX_CARD_CHARS = 240 * 1024;      // une tuile (sans ses fichiers) tient dans une seule clé
   const MAX_IMG_DIM = 2000;
@@ -1250,7 +1265,8 @@
     resetHistory();
   }
 
-  async function putAsset(dataUrl, label) {
+  async function putAsset(dataUrl, label, name) {
+    if (dataUrlSize(dataUrl) > MAX_FILE_BYTES) throw new Error(tooBigMsg(name, dataUrlSize(dataUrl)));
     const id = uid();
     markGc(id); // si l'enregistrement échoue à mi-chemin, les morceaux seront nettoyés
     if (dataUrl.length <= CHUNK_CHARS) {
@@ -1371,29 +1387,35 @@
   async function prepareImage(file) {
     const src = await readFile(file, 'dataurl');
     const img = await loadImg(src);
-    let w = img.naturalWidth || 400, h = img.naturalHeight || 300;
-    let dataUrl = src;
-    if (!/image\/(svg\+xml|gif)/.test(file.type)) {
-      const scale = Math.min(1, MAX_IMG_DIM / Math.max(w, h));
-      const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+    const w0 = img.naturalWidth || 400, h0 = img.naturalHeight || 300;
+    const name = file.name || t('Photo');
+    if (/image\/(svg\+xml|gif)/.test(file.type)) {
+      if (dataUrlSize(src) > MAX_FILE_BYTES) throw new Error(tooBigMsg(name, dataUrlSize(src)));
+      return { dataUrl: src, w: w0, h: h0 };
+    }
+    // déjà assez petite et légère : gardée telle quelle
+    if (Math.max(w0, h0) <= MAX_IMG_DIM && dataUrlSize(src) <= IMG_TARGET_BYTES) return { dataUrl: src, w: w0, h: h0 };
+    // sinon : on réduit la qualité puis la taille jusqu'à passer sous IMG_TARGET_BYTES
+    const alpha = /image\/(png|webp)/.test(file.type);
+    let best = null;
+    for (const dim of [MAX_IMG_DIM, 1600, 1280, 1024, 800]) {
+      const scale = Math.min(1, dim / Math.max(w0, h0));
+      const cw = Math.max(1, Math.round(w0 * scale)), ch = Math.max(1, Math.round(h0 * scale));
       const cv = document.createElement('canvas');
       cv.width = cw; cv.height = ch;
       const ctx = cv.getContext('2d');
-      let out;
-      if (/image\/(png|webp)/.test(file.type)) {
-        ctx.drawImage(img, 0, 0, cw, ch);
-        out = cv.toDataURL('image/webp', 0.85);
-        if (!out.startsWith('data:image/webp')) out = cv.toDataURL('image/png');
-      } else {
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);
-        ctx.drawImage(img, 0, 0, cw, ch);
-        out = cv.toDataURL('image/jpeg', 0.85);
+      if (!alpha) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch); }
+      ctx.drawImage(img, 0, 0, cw, ch);
+      for (const q of [0.85, 0.75, 0.65]) {
+        let out = cv.toDataURL(alpha ? 'image/webp' : 'image/jpeg', q);
+        if (alpha && !out.startsWith('data:image/webp')) out = cv.toDataURL('image/png');
+        if (!best || out.length < best.dataUrl.length) best = { dataUrl: out, w: cw, h: ch };
+        if (dataUrlSize(out) <= IMG_TARGET_BYTES) return { dataUrl: out, w: cw, h: ch };
+        if (out.startsWith('data:image/png')) break; // la qualité ne change rien en PNG
       }
-      if (scale < 1 || out.length < src.length) dataUrl = out;
-      w = cw; h = ch;
     }
-    if (dataUrl.length > MAX_FILE_BYTES * 1.37) throw new Error(t('Image trop lourde après compression ({f})', { f: file.name || 'image' }));
-    return { dataUrl, w, h };
+    if (best && dataUrlSize(best.dataUrl) <= MAX_FILE_BYTES) return best;
+    throw new Error(tooBigMsg(name, best ? dataUrlSize(best.dataUrl) : dataUrlSize(src)));
   }
   async function downloadAsset(assetId, name) {
     try {
@@ -2076,7 +2098,7 @@
   async function addImageFile(file, pos) {
     setStatus(t('Traitement de l’image…'));
     const { dataUrl, w, h } = await prepareImage(file);
-    const assetId = await putAsset(dataUrl, t('Enregistrement de la photo'));
+    const assetId = await putAsset(dataUrl, t('Enregistrement de la photo'), file.name);
     const cw = 312;
     const ch = Math.min(528, Math.round(cw * h / w) + 50);
     addCard({ type: 'image', assetId, caption: '', fileName: file.name, w: cw, h: ch }, pos);
@@ -2087,10 +2109,10 @@
       addNote(pos, text);
       return;
     }
-    if (file.size > MAX_FILE_BYTES) throw new Error(t('« {f} » dépasse {s}', { f: file.name, s: fmtSize(MAX_FILE_BYTES) }));
+    if (file.size > MAX_FILE_BYTES) throw new Error(tooBigMsg(file.name, file.size));
     setStatus(t('Enregistrement du document…'));
     const dataUrl = await readFile(file, 'dataurl');
-    const assetId = await putAsset(dataUrl, t('Enregistrement de « {f} »', { f: file.name }));
+    const assetId = await putAsset(dataUrl, t('Enregistrement de « {f} »', { f: file.name }), file.name);
     addCard({ type: 'file', assetId, fileName: file.name, mime: file.type || '', size: file.size, description: '', w: 288, h: 144 }, pos);
   }
   async function handleFiles(files, pos, forceDoc) {
@@ -2381,6 +2403,11 @@
     k.w = Math.max(168, num(meta.w, 312));
     k.h = Math.max(96, num(meta.h, 288));
     const asNote = () => { k.type = 'note'; k.content = body; return k; };
+    const tooBigNote = (name, size, extra) => {
+      k.type = 'note';
+      k.content = t('📎 **{f}** : fichier trop lourd ({s}), non importé (limite : {max}).', { f: name || t('Fichier'), s: fmtSize(size), max: fmtSize(MAX_FILE_BYTES) }) + (extra ? '\n\n' + extra : '');
+      return k;
+    };
     if (type === 'note') return asNote();
     if (type === 'list') {
       const lines = body.split('\n');
@@ -2418,8 +2445,8 @@
     if (type === 'image') {
       const m = first.match(RE_IMG_LINE);
       if (!m) return asNote();
-      try { k.assetId = await putAsset((await prepareImage(dataUrlToBlob(m[2]))).dataUrl); }
-      catch (e) { return asNote(); }
+      try { k.assetId = await putAsset((await prepareImage(dataUrlToBlob(m[2]))).dataUrl, '', meta.fileName); }
+      catch (e) { return tooBigNote(meta.fileName || m[1], dataUrlSize(m[2]), rest); }
       k.fileName = meta.fileName || '';
       if (typeof meta.title === 'string') k.title = meta.title;
       k.caption = rest;
@@ -2427,7 +2454,8 @@
     }
     if (type === 'file') {
       const m = first.match(RE_FILE_LINE);
-      if (!m || dataUrlSize(m[2]) > MAX_FILE_BYTES) return asNote();
+      if (!m) return asNote();
+      if (dataUrlSize(m[2]) > MAX_FILE_BYTES) return tooBigNote(m[1], dataUrlSize(m[2]), rest);
       k.assetId = await putAsset(m[2]);
       k.fileName = m[1] || t('Document');
       k.mime = meta.mime || (/^data:([^;,]*)/.exec(m[2]) || [])[1] || '';
@@ -2733,7 +2761,7 @@
     try { data = JSON.parse(await readFile(file, 'text')); } catch (e) { snack(t('Fichier JSON invalide'), 'ERROR'); return; }
     if (!data || data.format !== 'sp-markdown-canvas' || !data.canvases) { snack(t('Ce fichier n’est pas une sauvegarde Canvas'), 'ERROR'); return; }
     setStatus(t('Import en cours…'));
-    let n = 0;
+    let n = 0, skipped = 0;
     const order = data.index && Array.isArray(data.index.canvases) ? data.index.canvases.map((m) => m.id) : Object.keys(data.canvases);
     for (const oldId of order) {
       const old = data.canvases[oldId];
@@ -2745,7 +2773,16 @@
         for (const field of ['assetId', 'shotAssetId']) {
           if (!k[field]) continue;
           const d = data.assets && data.assets[k[field]];
-          if (d) k[field] = await putAsset(d); else delete k[field];
+          if (!d) { delete k[field]; continue; }
+          try {
+            let dd = d;
+            if (dataUrlSize(d) > MAX_FILE_BYTES && /^data:image\//.test(d)) dd = (await prepareImage(dataUrlToBlob(d))).dataUrl;
+            k[field] = await putAsset(dd, '', k.fileName);
+          } catch (e) {
+            delete k[field];
+            skipped++;
+            if (field === 'assetId') { k.type = 'note'; k.content = t('📎 **{f}** : fichier trop lourd ({s}), non importé (limite : {max}).', { f: k.fileName || t('Fichier'), s: fmtSize(dataUrlSize(d)), max: fmtSize(MAX_FILE_BYTES) }) + (k.caption || k.description ? '\n\n' + (k.caption || k.description) : ''); }
+          }
         }
       }
       state.canvases[id] = c;
@@ -2757,6 +2794,7 @@
     normFolders(data.index && data.index.folders).forEach((f) => { if (!known.has(f.id)) state.index.folders.push(f); });
     await saveIndex();
     snack(t('{n} canvas importé(s)', { n }), 'SUCCESS');
+    if (skipped) snack(t('{n} fichier(s) trop lourd(s) non importé(s) (limite : {max} par fichier).', { n: skipped, max: fmtSize(MAX_FILE_BYTES) }), 'WARNING');
     renderSide();
   }
 

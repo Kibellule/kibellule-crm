@@ -68,6 +68,51 @@ async function appFrame(page, title) {
   ok(st.idx.settings.tutorialsDone === true, 'réglage tutorialsDone enregistré');
   const pinned = await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('canvas_')).map((k) => JSON.parse(STORE[k])).filter((m) => m.pinned).length);
   ok(pinned === 2, 'les deux tutoriels épinglés');
+  // plafond de taille des fichiers (500 Ko) : document trop lourd refusé, grosse photo recompressée
+  const assetBytes = () => page.evaluate(() => Object.keys(STORE).filter((k) => /^asset_[^_]+$/.test(k) && STORE[k]).map((k) => {
+    const v = STORE[k]; const m = /^chunks:(\d+):(\d+)$/.exec(v);
+    const len = m ? +m[2] : v.length; return Math.floor((len - v.indexOf(',') - 1) * 3 / 4);
+  }));
+  const before = (await assetBytes()).length;
+  await page.evaluate(() => { LOG.length = 0; });
+  await cv.locator('#fileDoc').setInputFiles({ name: 'gros-devis.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(1200 * 1024, 7) });
+  await sleep(1500);
+  const logs = await page.evaluate(() => LOG.join(' | '));
+  ok(/gros-devis\.pdf/.test(logs) && /500 Ko/.test(logs), 'document de 1,2 Mo refusé avec un message : ' + logs.slice(0, 160));
+  ok((await assetBytes()).length === before, 'aucun fichier enregistré pour le document refusé');
+  const png = await cv.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 2600; c.height = 1800;
+    const x = c.getContext('2d'); const d = x.createImageData(2600, 1800);
+    for (let i = 0; i < d.data.length; i += 4) { d.data[i] = Math.random() * 255; d.data[i + 1] = Math.random() * 255; d.data[i + 2] = (i / 40) % 255; d.data[i + 3] = 255; }
+    x.putImageData(d, 0, 0); return c.toDataURL('image/png').split(',')[1];
+  });
+  const pngBuf = Buffer.from(png, 'base64');
+  await cv.locator('#fileImage').setInputFiles({ name: 'photo-lourde.png', mimeType: 'image/png', buffer: pngBuf });
+  await sleep(6000);
+  const after = await assetBytes();
+  const added = after.length - before;
+  const biggest = Math.max(...after);
+  ok(added === 1 && biggest <= 500 * 1024, 'photo de ' + Math.round(pngBuf.length / 1024) + ' Ko recompressée : ' + Math.round(biggest / 1024) + ' Ko (plafond 500 Ko)');
+  // import d'une sauvegarde : photo lourde recompressée, document trop lourd remplacé par une note
+  {
+    const big = 'data:application/pdf;base64,' + Buffer.alloc(900 * 1024, 3).toString('base64');
+    const backup = { format: 'sp-markdown-canvas', version: 2, index: { canvases: [{ id: 'b1' }] }, assets: { a1: big, a2: 'data:image/png;base64,' + png },
+      canvases: { b1: { id: 'b1', title: 'Sauvegarde lourde', cards: [
+        { id: 'k1', type: 'file', assetId: 'a1', fileName: 'archive.pdf', x: 0, y: 0, w: 288, h: 144 },
+        { id: 'k2', type: 'image', assetId: 'a2', fileName: 'grande.png', x: 320, y: 0, w: 312, h: 300 }] } } };
+    await page.evaluate(() => { LOG.length = 0; });
+    await cv.locator('#fileJson').setInputFiles({ name: 'sauvegarde.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    await sleep(8000);
+    const imp = await page.evaluate(() => {
+      const metas = Object.keys(STORE).filter((k) => k.startsWith('canvas_') && STORE[k]).map((k) => JSON.parse(STORE[k]));
+      const m = metas.find((x) => x.title === 'Sauvegarde lourde'); if (!m) return null;
+      return m.cardOrder.map((id) => JSON.parse(STORE['card_' + m.id + '_' + id] || 'null')).filter(Boolean).map((k) => k.type + ':' + (k.assetId ? 'fichier' : (k.content || '').slice(0, 40)));
+    });
+    const big2 = Math.max(...(await assetBytes()));
+    const logs2 = await page.evaluate(() => LOG.join(' | '));
+    ok(imp && imp.length === 2 && imp.some((x) => x.startsWith('note:📎')) && imp.some((x) => x === 'image:fichier'), 'sauvegarde importée : ' + JSON.stringify(imp));
+    ok(big2 <= 500 * 1024 && /trop lourd/.test(logs2), 'aucun fichier > 500 Ko enregistré, message affiché');
+  }
   // téléchargement du document joint
   await cv.hover('.card-file'); await cv.click('.card-file [data-act="download"]'); await sleep(800);
   ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));
@@ -79,7 +124,7 @@ async function appFrame(page, title) {
     const id = 'x1'; window.addEventListener('message', (e) => { if (e.data && e.data.messageId === id) res(e.data); });
     parent.postMessage({ type: 'PLUGIN_MESSAGE', messageId: id, message: { type: 'canvasList' } }, '*');
   }));
-  ok(r.result && r.result.ok && r.result.canvases.length === 2, 'canvasList depuis le CRM : ' + (r.result && r.result.canvases.length));
+  ok(r.result && r.result.ok && r.result.canvases.length === 3, 'canvasList depuis le CRM : ' + (r.result && r.result.canvases.length));
   await crm.evaluate(() => parent.postMessage({ type: 'PLUGIN_MESSAGE', messageId: 'x2', message: { type: 'canvasCreate', title: 'Canvas client test', tagId: 't1', projectId: '' } }, '*'));
   await sleep(2500);
   ok((await visibleApp(page)) === 'Canvas', 'Canvas ouvert après création depuis le CRM');
@@ -90,7 +135,7 @@ async function appFrame(page, title) {
   await start(page, 'fr', false);
   await page.evaluate(() => openMenu('Canvas')); await sleep(3500);
   const n2 = await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('canvas_')).length);
-  ok(n2 === 3, 'pas de nouveau tutoriel au rechargement (' + n2 + ' canvas)');
+  ok(n2 === 4, 'pas de nouveau tutoriel au rechargement (' + n2 + ' canvas)');
   // tout supprimé puis relancé : un canvas vide, pas de tutoriel
   // anglais, installation neuve
   await start(page, 'en', true);

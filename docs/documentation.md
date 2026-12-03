@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.0.0
+- **Version actuelle** : 1.1.0
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -53,7 +53,7 @@ Contenu du ZIP :
 - **Choix de la partie affichée** : les entrées de menu CRM et Canvas appellent `showIndexHtmlAsView()` après avoir noté la vue demandée. Si l'interface est déjà affichée, SP ne la recharge pas (même route : vérifié dans `plugin-index.component.ts`). La page d'accueil interroge donc `plugin.js` (message `takePendingView`) toutes les 0,4 s tant qu'elle est visible. La dernière vue est mémorisée sur l'appareil.
 - **CRM ↔ Canvas** : la passerelle non officielle `window.__spPluginBridge` n'existe plus. Les deux parties partagent maintenant les mêmes données : `plugin.js` lit et crée les canvas (`canvasList`, `canvasCreate`), et la page d'accueil bascule sur Canvas pour ouvrir le canvas demandé.
 - Les clés de stockage des deux parties ne se chevauchent pas (CRM : `settings`, `projectTags`, `co_`, `ct_`, `op_`, `ix_` ; Canvas : `index`, `canvas_`, `card_`, `asset_`).
-- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.0.0 fait environ 580 Ko, images des tutoriels comprises.
+- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.1.0 fait environ 585 Ko, images des tutoriels comprises.
 
 ---
 
@@ -217,7 +217,7 @@ Boutons d'email, de téléphone et de site : ouvrent le lien (`mailto:`, `tel:`,
 | **Liste** | Titre, cases à cocher qui barrent le texte, ajout de ligne (+ ou Entrée), poignée pour réordonner, suppression au survol. |
 | **Lien** | Adresse, titre, description ; **capture du site** via le service WordPress mShots (accord demandé à la première utilisation). |
 | **Photo** | Compressée (2000 px max, qualité 85 %), titre, légende, plein écran, téléchargement, affichage **sans tuile**. |
-| **Document** | Tout type de fichier (10 Mo max), téléchargement ; les `.md` et `.txt` de moins de 100 Ko deviennent des notes. |
+| **Document** | Tout type de fichier jusqu’à **500 Ko**, téléchargement ; les `.md` et `.txt` de moins de 100 Ko deviennent des notes. Au-delà de 500 Ko : message, et conseil d’utiliser une tuile kDrive ou un lien. |
 | **kDrive** | Photos et documents **lus directement depuis kDrive** (rien n'est stocké dans Super Productivity), voir § 4. |
 
 Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), afficher/masquer le titre, modifier, supprimer, télécharger, ouvrir dans kDrive.
@@ -329,7 +329,7 @@ Tout est enregistré avec `PluginAPI.persistDataSynced` (clés séparées) et su
 ### 7.2 Canvas
 
 - **256 Ko par donnée enregistrée** (limite de Super Productivity) : les fichiers sont découpés, mais une seule tuile ne peut dépasser 240 Ko de texte.
-- **10 Mo par fichier joint** : limite choisie par le plugin pour ne pas alourdir la synchro.
+- **500 Ko par fichier joint** (photos, documents, captures de sites), demandé par le mainteneur de Super Productivity : les fichiers sont dans les données synchronisées, envoyées à chaque appareil. Les photos sont recompressées (qualité puis taille, jusqu’à 800 px) pour viser 300 Ko ; un document plus lourd est refusé avec un message. À l’import d’un canvas `.md` ou d’une sauvegarde, un fichier trop lourd est remplacé par une note « fichier trop lourd, non importé ». L’API des plugins n’offre pas de stockage local non synchronisé : garder les fichiers hors synchro voudrait dire les perdre sur les autres appareils. Pour les gros fichiers, kDrive (rien n’est stocké dans SP).
 - Sur mobile (Android/iOS), le téléchargement des JPG, photos et documents n'est pas disponible ; les exports texte (MD, sauvegarde) devraient fonctionner.
 - La capture de site dépend de WordPress mShots (gratuit) ; elle peut prendre jusqu'à 2 minutes.
 - Le clic droit (menu contextuel) n'est pas géré par le plugin.
@@ -393,6 +393,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.1.0 | Plafond de **500 Ko par fichier** (demande du mainteneur de SP) : photos recompressées automatiquement (objectif 300 Ko), document trop lourd refusé avec un message, fichiers trop lourds remplacés par une note à l’import d’un `.md` ou d’une sauvegarde ; activation du plugin ajoutée aux étapes d’installation |
 | 1.0.0 | Première version publique. Fusion de CRM Clients 1.7.0 et Canvas Markdown 1.11.1 en **Kibellule CRM** ; parties renommées **CRM** et **Canvas** ; deux entrées de menu et deux raccourcis ; tutoriels FR et EN épinglés créés au premier lancement ; note de bienvenue retirée ; lien CRM ↔ Canvas sans passerelle non officielle ; textes d'aide des tags mis à jour |
 
 ### CRM Clients (avant la fusion)
@@ -409,11 +410,12 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.0.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.1.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
 - tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 24 tuiles enregistrées ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
 - depuis le CRM : liste des canvas, création d'un canvas lié puis ouverture dans Canvas ; nouveau canvas sans note de bienvenue ;
+- plafond de 500 Ko : document de 1,2 Mo refusé avec le message, photo PNG de 13 Mo recompressée à environ 240 Ko, sauvegarde contenant des fichiers lourds importée sans dépasser la limite ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
 
 Les tests des versions précédentes de chaque partie restent valables pour leurs fonctions (code repris tel quel).
