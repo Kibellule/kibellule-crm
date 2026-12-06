@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.1.0
+- **Version actuelle** : 1.2.0
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -52,8 +52,8 @@ Contenu du ZIP :
 - **Messages vers `plugin.js`** : SP n'accepte que les messages venant du cadre du plugin (contrôle de la source dans `PluginIndexComponent`). La page d'accueil relaie donc les messages des deux parties vers `plugin.js` et renvoie les réponses.
 - **Choix de la partie affichée** : les entrées de menu CRM et Canvas appellent `showIndexHtmlAsView()` après avoir noté la vue demandée. Si l'interface est déjà affichée, SP ne la recharge pas (même route : vérifié dans `plugin-index.component.ts`). La page d'accueil interroge donc `plugin.js` (message `takePendingView`) toutes les 0,4 s tant qu'elle est visible. La dernière vue est mémorisée sur l'appareil.
 - **CRM ↔ Canvas** : la passerelle non officielle `window.__spPluginBridge` n'existe plus. Les deux parties partagent maintenant les mêmes données : `plugin.js` lit et crée les canvas (`canvasList`, `canvasCreate`), et la page d'accueil bascule sur Canvas pour ouvrir le canvas demandé.
-- Les clés de stockage des deux parties ne se chevauchent pas (CRM : `settings`, `projectTags`, `co_`, `ct_`, `op_`, `ix_` ; Canvas : `index`, `canvas_`, `card_`, `asset_`).
-- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.1.0 fait environ 585 Ko, images des tutoriels comprises.
+- Les clés de stockage des deux parties ne se chevauchent pas (CRM : `settings`, `projectTags`, `co_`, `ct_`, `op_`, `ix_` ; Canvas : `index`, `canvas_`, `card_`, `asset_`, `vault_`).
+- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.2.0 fait environ 610 Ko, images des tutoriels comprises.
 
 ---
 
@@ -219,11 +219,23 @@ Boutons d'email, de téléphone et de site : ouvrent le lien (`mailto:`, `tel:`,
 | **Photo** | Compressée (2000 px max, qualité 85 %), titre, légende, plein écran, téléchargement, affichage **sans tuile**. |
 | **Document** | Tout type de fichier jusqu’à **500 Ko**, téléchargement ; les `.md` et `.txt` de moins de 100 Ko deviennent des notes. Au-delà de 500 Ko : message, et conseil d’utiliser une tuile kDrive ou un lien. |
 | **kDrive** | Photos et documents **lus directement depuis kDrive** (rien n'est stocké dans Super Productivity), voir § 4. |
+| **Coffre** | Liste de documents du **coffre à MD** (voir ci-dessous) ; clic sur un titre : document en plein écran ; **+** pour en ajouter, ✕ au survol pour en retirer (le document reste dans le coffre). |
 
 Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), afficher/masquer le titre, modifier, supprimer, télécharger, ouvrir dans kDrive.
 - **Couleur aléatoire** à la création de chaque tuile.
 - Titre masqué : la barre d'outils flotte au-dessus de la tuile, et une **poignée de déplacement** apparaît au survol (dans le coin des photos, au-dessus du coin gauche des autres tuiles).
 - Ajout par boutons, **glisser-déposer** ou **coller** (photos, fichiers, liens, texte).
+- **Cliquer-glisser une photo** déplace sa tuile ; un simple clic l'affiche en plein écran.
+- **Molette** : maintenir le bouton central et bouger la souris déplace la vue. Le clic molette ne colle rien dans le canvas (sous Linux, il collait la dernière sélection) ; dans un champ de texte, il colle normalement.
+
+#### Coffre à MD
+- Bouton **🗄 Coffre** : tous tes documents Markdown, rangés dans le plugin et **synchronisés** sur tous tes appareils (une clé par document, `vault_<id>`).
+- **+ Nouveau**, **Importer des .md** (plusieurs fichiers) ou **Importer un dossier** (tous les `.md`, `.markdown` et `.txt` d'un dossier du PC, en une fois ; les autres fichiers sont ignorés). Recherche dans les titres et le contenu.
+- Chaque document : lecture **en plein écran** (Échap pour fermer), **Modifier** (titre et texte), **Télécharger (.md)**, supprimer. Les cases à cocher sont cliquables en lecture et enregistrées.
+- **Tuile Coffre** : « Ajouter une tuile Coffre au canvas », puis cocher les documents utiles à ce canvas.
+- La **recherche** de la liste des canvas fouille aussi le coffre ; un clic sur un résultat ouvre le document.
+- Le coffre fait partie de la **sauvegarde** JSON (documents réimportés sans doublon). L'export `.md` d'un canvas garde les références de la tuile Coffre.
+- Pourquoi pas un dossier du PC relu en direct : un plugin ne peut pas lire un dossier de façon fiable et durable (accès au disque réservé aux plugins qui demandent l'exécution de code sur l'ordinateur, absent du web et du mobile). Le coffre fonctionne partout, y compris sur le téléphone.
 
 #### Import / export
 - **Exporter › JPG** : image du canvas (fond, tuiles, photos), nom de fichier modifiable.
@@ -393,6 +405,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.2.0 | **Coffre à MD** (documents Markdown synchronisés, import de fichiers ou d'un dossier, tuile Coffre, lecture et modification en plein écran, recherche) ; corrections : cliquer-glisser une photo la dupliquait (elle déplace maintenant sa tuile), le clic molette collait la sélection dans le canvas (il déplace maintenant la vue) |
 | 1.1.0 | Plafond de **500 Ko par fichier** (demande du mainteneur de SP) : photos recompressées automatiquement (objectif 300 Ko), document trop lourd refusé avec un message, fichiers trop lourds remplacés par une note à l’import d’un `.md` ou d’une sauvegarde ; activation du plugin ajoutée aux étapes d’installation |
 | 1.0.0 | Première version publique. Fusion de CRM Clients 1.7.0 et Canvas Markdown 1.11.1 en **Kibellule CRM** ; parties renommées **CRM** et **Canvas** ; deux entrées de menu et deux raccourcis ; tutoriels FR et EN épinglés créés au premier lancement ; note de bienvenue retirée ; lien CRM ↔ Canvas sans passerelle non officielle ; textes d'aide des tags mis à jour |
 
@@ -410,12 +423,15 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.1.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.2.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
-- tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 24 tuiles enregistrées ; tutoriel EN ouvert quand SP est en anglais ;
+- tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 26 tuiles enregistrées (dont une tuile Coffre par tutoriel) ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
 - depuis le CRM : liste des canvas, création d'un canvas lié puis ouverture dans Canvas ; nouveau canvas sans note de bienvenue ;
 - plafond de 500 Ko : document de 1,2 Mo refusé avec le message, photo PNG de 13 Mo recompressée à environ 240 Ko, sauvegarde contenant des fichiers lourds importée sans dépasser la limite ;
+- photo cliquée-glissée : la tuile se déplace sans copie ni plein écran ; simple clic : plein écran ;
+- clic molette : aucune tuile créée ; Ctrl+V crée toujours une tuile ;
+- coffre : import de fichiers `.md` (un `.png` ignoré), tuile Coffre, plein écran, case cochée enregistrée, modification, recherche, retrait d'une tuile sans suppression du coffre ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
 
 Les tests des versions précédentes de chaque partie restent valables pour leurs fonctions (code repris tel quel).

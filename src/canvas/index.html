@@ -299,6 +299,36 @@
   }
   #fmtbar button { border: none; padding: 3px 8px; min-width: 30px; justify-content: center; }
 
+  /* ---- Coffre à MD ---- */
+  .vlist { display: flex; flex-direction: column; gap: 2px; }
+  .vrow { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 6px; }
+  .vrow:hover { background: var(--hover); }
+  .vrow .vtitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); text-decoration: none; font-weight: 500; }
+  .vrow a.vtitle:hover { color: var(--accent); text-decoration: underline; }
+  .vrow .vtitle.gone { color: var(--muted); font-style: italic; font-weight: 400; }
+  .vrow .v-del { border: none; background: none; padding: 2px; opacity: 0; color: var(--muted); }
+  .vrow:hover .v-del { opacity: 1; }
+  .v-add { margin-top: 6px; border: 1px dashed var(--border); background: none; width: 100%; justify-content: center; color: var(--muted); }
+  .dlg.vault-dlg { width: 640px; display: flex; flex-direction: column; max-height: 90vh; }
+  .vault-head { display: flex; align-items: baseline; gap: 10px; } .vault-head h3 { margin: 0; flex: 1; }
+  .v-count { font-size: 12px; color: var(--muted); }
+  .vault-tools { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; } .vault-tools .v-search { flex: 1; min-width: 160px; }
+  .vault-list { flex: 1; min-height: 160px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; padding: 4px; }
+  .vault-item { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; }
+  .vault-item:hover { background: var(--hover); }
+  .vault-item .v-open { flex: 1; min-width: 0; border: none; background: none; justify-content: flex-start; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .vault-item .v-date { font-size: 12px; color: var(--muted); flex: none; }
+  .vault-item .icon { border: none; background: none; padding: 3px; color: var(--muted); }
+  .vault-empty { padding: 24px; text-align: center; color: var(--muted); }
+  .vault-reader { position: fixed; inset: 0; background: var(--panel); display: flex; flex-direction: column; z-index: 31; }
+  .vr-head { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .vr-head h2 { margin: 0; flex: 1; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vr-head .vr-title { flex: 1; font-size: 16px; font-weight: 600; }
+  .vr-acts { display: flex; gap: 6px; flex: none; }
+  .vr-body { flex: 1; overflow: auto; padding: 24px max(24px, calc(50% - 420px)); font-size: 15px; line-height: 1.6; }
+  .vr-text { flex: 1; margin: 12px max(16px, calc(50% - 440px)); resize: none; font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+
   /* ---- Modale ---- */
   #modal {
     position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex;
@@ -398,6 +428,7 @@
       <button data-add="image" title="Ajouter une ou plusieurs photos">🖼<span class="bl"> Photo</span></button>
       <button data-add="file" title="Joindre un document">📎<span class="bl"> Document</span></button>
       <button data-add="kdrive" title="Ajouter des photos ou documents depuis kDrive (lus directement depuis kDrive)">☁️<span class="bl"> kDrive</span></button>
+      <button id="btnVault" title="Coffre à MD : tous tes documents Markdown, sur tous tes appareils">🗄<span class="bl"> Coffre</span></button>
       <span class="sep"></span>
       <button id="btnBg" title="Fond du canvas">🏞<span class="bl"> Fond</span></button>
       <button id="btnLink" title="Lier ce canvas à un client ou à un projet Super Productivity"><span data-icon="link"></span><span id="linkLbl"> Lier</span></button>
@@ -671,6 +702,39 @@
     '{n} fichier(s) trop lourd(s) non importé(s) (limite : {max} par fichier).': '{n} file(s) too large, not imported (limit: {max} per file).',
     'Fichier': 'File',
   });
+  Object.assign(EN, {
+    "document supprimé": "document deleted",
+    "{n} document(s) ajouté(s) au coffre": "{n} document(s) added to the vault",
+    "« {f} » dépasse 240 Ko de texte : découpe-le en plusieurs documents.": "“{f}” exceeds 240 KB of text: split it into several documents.",
+    "{n} fichier(s) non importé(s) : plus de 240 Ko de texte": "{n} file(s) not imported: more than 240 KB of text",
+    "Aucun fichier .md trouvé": "No .md file found",
+    "Choisir": "Select",
+    "Ouvrir en plein écran": "Open full screen",
+    "Télécharger (.md)": "Download (.md)",
+    "Supprimer du coffre": "Delete from the vault",
+    "Le coffre est vide : crée un document ou importe tes fichiers .md.": "The vault is empty: create a document or import your .md files.",
+    "{n} sélectionné(s)": "{n} selected",
+    "{n} document(s)": "{n} document(s)",
+    "Choisir des documents du coffre": "Choose documents from the vault",
+    "Coffre à MD": "MD vault",
+    "Tes documents Markdown, rangés dans Super Productivity et synchronisés sur tous tes appareils. Ajoute une tuile Coffre à un canvas pour y lister ceux qui te servent.": "Your Markdown documents, stored in Super Productivity and synced across all your devices. Add a Vault tile to a canvas to list the ones you need there.",
+    "Rechercher dans le coffre…": "Search the vault…",
+    "Importer des .md": "Import .md files",
+    "Importer un dossier": "Import a folder",
+    "Valider": "Confirm",
+    "Ajouter une tuile Coffre au canvas": "Add a Vault tile to the canvas",
+    "Supprimer « {t} » du coffre ? Les tuiles qui le listent afficheront « document supprimé ».": "Delete “{t}” from the vault? Tiles that list it will show “document deleted”.",
+    "Nouveau document": "New document",
+    "Ce document n’est plus dans le coffre.": "This document is no longer in the vault.",
+    "Retour au coffre": "Back to the vault",
+    "Document vide — clique sur Modifier.": "Empty document — click Edit.",
+    "Documents": "Documents",
+    "Retirer de la tuile (reste dans le coffre)": "Remove from the tile (stays in the vault)",
+    "Aucun document : clique sur + pour en choisir dans le coffre.": "No documents: click + to choose some from the vault.",
+    "Ajouter des documents du coffre": "Add documents from the vault",
+    "Coffre à MD : tous tes documents Markdown, sur tous tes appareils": "MD vault: all your Markdown documents, on all your devices",
+    "Coffre": "Vault",
+  });
   function tooBigMsg(name, size) {
     return t('« {f} » fait {s} : Canvas accepte les fichiers jusqu’à {max}, pour garder la synchronisation légère sur tous tes appareils. Pour un fichier plus lourd, utilise une tuile kDrive ou un lien.',
       { f: name || t('Fichier'), s: fmtSize(size), max: fmtSize(MAX_FILE_BYTES) });
@@ -745,7 +809,7 @@
     '': 'Par défaut', red: 'Rouge', orange: 'Orange', yellow: 'Jaune', lime: 'Vert clair', green: 'Vert', teal: 'Sarcelle',
     none: 'Transparente', cyan: 'Cyan', blue: 'Bleu', indigo: 'Indigo', purple: 'Violet', pink: 'Rose', brown: 'Marron', grey: 'Gris',
   };
-  const TYPE_LABEL = { note: 'Note', list: 'Liste', link: 'Lien', image: 'Photo', file: 'Document' };
+  const TYPE_LABEL = { note: 'Note', list: 'Liste', link: 'Lien', image: 'Photo', file: 'Document', vault: 'Coffre' };
   const SHOT_SERVICE = 'https://s0.wp.com/mshots/v1/';
 
   const ICONS = {
@@ -1173,6 +1237,7 @@
       }
       if (!state.canvases[state.currentId] && state.index.canvases.length) openCanvas(state.index.canvases[0].id);
       if (listChanged && !sideDrag) renderSide();
+      if (await loadVault()) { refreshVaultCards(); if (state.search) renderSide(); }
     } catch (e) {
       console.warn('[Kibellule Canvas] relecture impossible', e);
     } finally {
@@ -1671,6 +1736,7 @@
     if (k.type === 'link') return k.title || hostOf(k.url);
     if (k.type === 'image') return (k.title || '').trim() || (k.caption ? noteTitle(k.caption) : '');
     if (k.type === 'file') return k.fileName || '';
+    if (k.type === 'vault') return (k.title || '').trim();
     return '';
   }
   function cardLabel(k) {
@@ -1685,6 +1751,7 @@
       '<button class="li-del" title="' + t('Supprimer la ligne') + '">' + icon('x') + '</button></div>';
   }
   function cardBodyHtml(k) {
+    if (k.type === 'vault') return vaultBodyHtml(k);
     if (k.type === 'note') {
       if (state.editingCardId === k.id) return '<textarea spellcheck="true">' + esc(k.content || '') + '</textarea>';
       return k.content && k.content.trim()
@@ -1802,7 +1869,8 @@
     return t.replace(re, (m) => '<mark>' + m + '</mark>');
   }
   function cardText(k) {
-    const items = (k.items || []).map((it) => it.text);
+    const items = (k.items || []).map((it) => it.text)
+      .concat(k.type === 'vault' ? (k.docs || []).map((id) => (state.vault[id] ? state.vault[id].title : '')) : []);
     return [k.content, k.title, k.url, k.description, k.caption, k.fileName].concat(items).filter(Boolean).join('\n');
   }
   function renderSide() {
@@ -1869,8 +1937,15 @@
         items.push({ cid: m.id, kid: k.id, title: c.title, snip: (start ? '…' : '') + txt.slice(start, pos + q.length + 50).replace(/\s+/g, ' ') });
       });
     });
+    vaultDocs().forEach((d) => {
+      const txt = d.title + '\n' + d.content;
+      const pos = txt.toLowerCase().indexOf(q);
+      if (pos === -1) return;
+      const start = Math.max(0, pos - 30);
+      items.push({ doc: d.id, title: '🗄 ' + d.title, snip: (start ? '…' : '') + txt.slice(start, pos + q.length + 50).replace(/\s+/g, ' ') });
+    });
     res.innerHTML = items.length
-      ? items.slice(0, 200).map((it) => '<li data-canvas="' + esc(it.cid) + '" data-card="' + esc(it.kid) + '">' +
+      ? items.slice(0, 200).map((it) => (it.doc ? '<li data-vdoc="' + esc(it.doc) + '">' : '<li data-canvas="' + esc(it.cid) + '" data-card="' + esc(it.kid) + '">') +
         '<span class="li-title">' + esc(it.title) + '</span><span class="li-meta">' + highlight(it.snip, state.search.trim()) + '</span></li>').join('')
       : '<li class="li-meta">' + t('Aucun résultat') + '</li>';
   }
@@ -2129,6 +2204,11 @@
   async function editCard(k) {
     if (k.type === 'note') { state.editingCardId = k.id; refreshCard(k); return; }
     if (k.type === 'list') return;
+    if (k.type === 'vault') {
+      const v = await formDialog(t('Modifier — {t}', { t: tl(k.type) }), [{ name: 'title', label: t('Titre'), value: k.title }], t('Enregistrer'));
+      if (v) { k.title = v.title.trim(); refreshCard(k); scheduleSave(); }
+      return;
+    }
     let fields;
     if (k.type === 'link') fields = [
       { name: 'url', label: t('Adresse du site (URL)'), value: k.url, type: 'url', required: true },
@@ -2343,6 +2423,9 @@
         if (k.title) meta.title = k.title;
         const d = await getAsset(k.assetId);
         body = '![' + (mdLabel(k.caption) || mdLabel(k.fileName) || 'photo') + '](' + (d || '') + ')' + (k.caption ? '\n\n' + k.caption.trim() : '');
+      } else if (k.type === 'vault') {
+        meta.docs = (k.docs || []).slice();
+        body = (k.title ? '### ' + k.title + '\n\n' : '') + (k.docs || []).map((id) => '- 📄 ' + (state.vault[id] ? state.vault[id].title : t('document supprimé'))).join('\n');
       } else if (k.type === 'file') {
         meta.mime = k.mime || '';
         const d = await getAsset(k.assetId);
@@ -2393,7 +2476,7 @@
   }
   async function partToCard(meta, body, i) {
     meta = meta || {};
-    const type = ['note', 'list', 'link', 'image', 'file'].includes(meta.type) ? meta.type : guessType(body);
+    const type = ['note', 'list', 'link', 'image', 'file', 'vault'].includes(meta.type) ? meta.type : guessType(body);
     const k = { id: uid(), type, color: ALL_COLORS.includes(meta.color) ? meta.color : '', created: Date.now() };
     if (meta.hideTitle) k.hideTitle = true;
     if (meta.frameless) k.frameless = true;
@@ -2409,6 +2492,14 @@
       return k;
     };
     if (type === 'note') return asNote();
+    if (type === 'vault') {
+      const docs = (Array.isArray(meta.docs) ? meta.docs : []).filter((id) => typeof id === 'string' && state.vault[id]);
+      if (!docs.length) return asNote();
+      const m = body.match(/^###\s+(.*)$/m);
+      k.title = m ? m[1].trim() : '';
+      k.docs = docs;
+      return k;
+    }
     if (type === 'list') {
       const lines = body.split('\n');
       const t = lines.find((l) => /^###\s+/.test(l));
@@ -2729,7 +2820,7 @@
       if (!c) continue;
       for (const k of c.cards) for (const a of cardAssets(k)) assets[a] = await getAsset(a);
     }
-    const data = { format: 'sp-markdown-canvas', version: 2, exported: Date.now(), index: state.index, canvases: state.canvases, assets };
+    const data = { format: 'sp-markdown-canvas', version: 2, exported: Date.now(), index: state.index, canvases: state.canvases, assets, vault: state.vault };
     try {
       await saveText('kibellule-canvas-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(data));
       setStatus(t('Sauvegarde exportée'));
@@ -2762,6 +2853,17 @@
     if (!data || data.format !== 'sp-markdown-canvas' || !data.canvases) { snack(t('Ce fichier n’est pas une sauvegarde Canvas'), 'ERROR'); return; }
     setStatus(t('Import en cours…'));
     let n = 0, skipped = 0;
+    // coffre : documents ajoutés (même identifiant s'il est libre ou identique, sinon nouvel identifiant)
+    const docMap = {};
+    let nDocs = 0;
+    for (const d of Object.values(data.vault && typeof data.vault === 'object' ? data.vault : {})) {
+      if (!d || !d.id || typeof d.content !== 'string') continue;
+      const mine = state.vault[d.id];
+      if (mine && mine.content === d.content) { docMap[d.id] = d.id; continue; }
+      const id = mine ? uid() : String(d.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || uid();
+      try { await saveVaultDoc({ id, title: String(d.title || ''), content: d.content, created: d.created || Date.now(), updated: d.updated || Date.now() }); docMap[d.id] = id; nDocs++; }
+      catch (e) { skipped++; }
+    }
     const order = data.index && Array.isArray(data.index.canvases) ? data.index.canvases.map((m) => m.id) : Object.keys(data.canvases);
     for (const oldId of order) {
       const old = data.canvases[oldId];
@@ -2770,6 +2872,7 @@
       const c = normalizeCanvas(Object.assign({}, old, { id }), { id });
       for (const k of c.cards) {
         k.id = uid();
+        if (k.type === 'vault') k.docs = (k.docs || []).map((x) => docMap[x] || x).filter((x) => state.vault[x]);
         for (const field of ['assetId', 'shotAssetId']) {
           if (!k[field]) continue;
           const d = data.assets && data.assets[k[field]];
@@ -2793,7 +2896,7 @@
     const known = new Set((state.index.folders || []).map((f) => f.id));
     normFolders(data.index && data.index.folders).forEach((f) => { if (!known.has(f.id)) state.index.folders.push(f); });
     await saveIndex();
-    snack(t('{n} canvas importé(s)', { n }), 'SUCCESS');
+    snack(t('{n} canvas importé(s)', { n }) + (nDocs ? ' · ' + t('{n} document(s) ajouté(s) au coffre', { n: nDocs }) : ''), 'SUCCESS');
     if (skipped) snack(t('{n} fichier(s) trop lourd(s) non importé(s) (limite : {max} par fichier).', { n: skipped, max: fmtSize(MAX_FILE_BYTES) }), 'WARNING');
     renderSide();
   }
@@ -3103,7 +3206,16 @@
 
   /* ================= Interactions sur le canvas ================= */
   viewport.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !cur()) return;
+    if (!cur()) return;
+    if (e.button === 1) { // molette : déplace la vue (et ne colle rien, voir « Coller »)
+      e.preventDefault();
+      const v = cur().view;
+      drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, ox: v.x, oy: v.y, moved: false };
+      viewport.classList.add('panning');
+      viewport.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (e.button !== 0) return;
     const cardEl = e.target.closest('.card');
     if (!cardEl) {
       const v = cur().view;
@@ -3116,14 +3228,15 @@
     if (!k) return;
     if (e.target.closest('.card-resize')) {
       drag = { mode: 'resize', k, el: cardEl, sx: e.clientX, sy: e.clientY, ow: k.w, oh: k.h, moved: false };
-    } else if ((e.target.closest('.card-head') && !e.target.closest('button, a')) || e.target.closest('.corner-grip')) {
+    } else if ((e.target.closest('.card-head') && !e.target.closest('button, a')) || e.target.closest('.corner-grip') ||
+      e.target.closest('img.shot, .img-wrap img')) { // une photo cliquée-glissée déplace sa tuile (un simple clic l'agrandit)
       if (cardEl !== world.lastElementChild) {
         const c = cur();
         c.cards = c.cards.filter((x) => x !== k);
         c.cards.push(k);
         world.appendChild(cardEl);
       }
-      drag = { mode: 'move', k, el: cardEl, sx: e.clientX, sy: e.clientY, ox: k.x, oy: k.y, moved: false };
+      drag = { mode: 'move', k, el: cardEl, sx: e.clientX, sy: e.clientY, ox: k.x, oy: k.y, moved: false, img: e.target.closest('img.shot, .img-wrap img') };
     } else return;
     e.preventDefault();
     viewport.setPointerCapture(e.pointerId);
@@ -3143,9 +3256,11 @@
       drag.el.style.width = drag.k.w + 'px'; drag.el.style.height = drag.k.h + 'px';
     }
   });
+  let suppressClickUntil = 0;
   function endDrag() {
     if (!drag) return;
-    if (drag.moved) scheduleSave(null, drag.mode === 'pan');
+    if (drag.moved) { scheduleSave(null, drag.mode === 'pan'); suppressClickUntil = Date.now() + 300; } // pas de plein écran après un déplacement
+    else if (drag.img) openImageFull(drag.k, drag.img); // simple clic sur une photo : plein écran (le clic, capturé, n'atteint pas la tuile)
     viewport.classList.remove('panning');
     drag = null;
   }
@@ -3196,6 +3311,8 @@
       }
       return;
     }
+    // ---- coffre ----
+    if (k.type === 'vault') { vaultCardClick(k, e); return; }
     // ---- liste ----
     if (k.type === 'list') {
       const del = e.target.closest('.li-del');
@@ -3211,13 +3328,15 @@
       if (e.target.closest('.li-add')) { addListItem(k, null); return; }
     }
     const img = e.target.closest('img.shot, .img-wrap img');
-    if (img && img.src) {
-      showLightbox(img.src);
-      if (k.kdrive && k.type === 'image') {
-        kdLoad(k.kdrive, 'download').then((d) => { const li = $('#modal .lightbox img'); if (li) li.src = d; }).catch(() => {});
-      }
-    }
+    if (img && Date.now() > suppressClickUntil && $('#modal').hidden) openImageFull(k, img);
   });
+  function openImageFull(k, img) {
+    if (!img || !img.src) return;
+    showLightbox(img.src);
+    if (k.kdrive && k.type === 'image') {
+      kdLoad(k.kdrive, 'download').then((d) => { const li = $('#modal .lightbox img'); if (li) li.src = d; }).catch(() => {});
+    }
+  }
   function addListItem(k, afterId) {
     const it = { id: uid(), text: '', done: false };
     const idx = afterId ? k.items.findIndex((x) => x.id === afterId) + 1 : k.items.length;
@@ -3322,6 +3441,11 @@
   world.addEventListener('pointercancel', endRowDrag);
 
   // Glisser-déposer
+  // Les images et liens de la page sont « glissables » par défaut : un clic-glisser dessus déposait une copie dans le canvas.
+  document.addEventListener('dragstart', (e) => {
+    const el = e.target && e.target.nodeType === 1 ? e.target : null;
+    if (el && (el.tagName === 'IMG' || el.closest('a'))) e.preventDefault();
+  });
   viewport.addEventListener('dragover', (e) => { e.preventDefault(); viewport.classList.add('dragover'); });
   viewport.addEventListener('dragleave', (e) => { if (e.target === viewport) viewport.classList.remove('dragover'); });
   viewport.addEventListener('drop', (e) => {
@@ -3340,7 +3464,16 @@
   });
 
   // Coller (photos, liens, texte)
+  // Sous Linux, le clic molette colle la dernière sélection : ce n'est pas un Ctrl+V voulu, on l'ignore.
+  let middleClickAt = 0;
+  ['pointerdown', 'mousedown', 'mouseup', 'auxclick'].forEach((ev) => document.addEventListener(ev, (e) => {
+    if (e.button !== 1) return;
+    const inField = e.target.closest && e.target.closest('input,textarea,[contenteditable="true"]');
+    middleClickAt = inField ? 0 : Date.now(); // dans un champ de texte, le collage à la molette reste possible
+    if (!inField && ev !== 'pointerdown') e.preventDefault();
+  }, true));
   document.addEventListener('paste', (e) => {
+    if (Date.now() - middleClickAt < 800) { if (!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); return; }
     if (!cur() || e.target.closest('input,textarea') || !$('#modal').hidden) return;
     const cd = e.clipboardData;
     if (!cd) return;
@@ -3374,6 +3507,7 @@
     else if (t === 'file') $('#fileDoc').click();
     else if (t === 'kdrive') kdriveOpen();
   }));
+  $('#btnVault').addEventListener('click', () => vaultDialog());
   $('#fileImage').addEventListener('change', (e) => { handleFiles(e.target.files); e.target.value = ''; });
   $('#fileDoc').addEventListener('change', (e) => { handleFiles(e.target.files, null, true); e.target.value = ''; });
   $('#fileJson').addEventListener('change', (e) => { if (e.target.files[0]) importAll(e.target.files[0]); e.target.value = ''; });
@@ -3648,6 +3782,8 @@
       if (f) { f.open = !f.open; renderSide(); saveIndex().catch(() => {}); }
       return;
     }
+    const vd = e.target.closest('li[data-vdoc]');
+    if (vd) { openVaultDoc(vd.dataset.vdoc); return; }
     const li = e.target.closest('li[data-canvas]');
     if (!li) return;
     if (li.dataset.canvas !== state.currentId) openCanvas(li.dataset.canvas);
@@ -3656,6 +3792,243 @@
   window.addEventListener('resize', hideFloating);
   window.addEventListener('pagehide', flushAllSaves);
   window.addEventListener('beforeunload', flushAllSaves);
+
+  /* ================= Coffre à MD =================
+     Tous les documents Markdown de l'utilisateur, rangés dans le plugin et synchronisés comme le reste
+     (une clé par document : vault_<id>). Une tuile « Coffre » liste ceux qui servent au canvas en cours ;
+     un clic sur un titre ouvre le document en plein écran. Les documents ne sont que du texte (240 Ko max chacun). */
+  const VAULT_PREFIX = 'vault_';
+  const vaultKey = (id) => VAULT_PREFIX + id;
+  state.vault = {};
+  const vaultDocs = () => Object.values(state.vault).sort((a, b) => (a.title || '').localeCompare(b.title || '', LANG));
+  const docTitleFrom = (content, fallback) => noteTitle(content) || String(fallback || '').replace(/\.(md|markdown|txt)$/i, '') || t('Sans titre');
+  async function loadVault() {
+    const keys = await api.listSyncedDataKeys(VAULT_PREFIX);
+    const next = {};
+    for (const key of keys) {
+      const raw = await readKey(key);
+      if (isRecent(key) && state.vault[key.slice(VAULT_PREFIX.length)]) { next[key.slice(VAULT_PREFIX.length)] = state.vault[key.slice(VAULT_PREFIX.length)]; continue; }
+      lastSaved[key] = raw;
+      const d = parseJson(raw);
+      if (d && d.id) next[d.id] = { id: d.id, title: String(d.title || ''), content: String(d.content || ''), created: d.created || 0, updated: d.updated || 0 };
+    }
+    const changed = JSON.stringify(next) !== JSON.stringify(state.vault);
+    state.vault = next;
+    return changed;
+  }
+  async function saveVaultDoc(d) {
+    const js = JSON.stringify(d);
+    if (js.length > MAX_CARD_CHARS) throw new Error(t('« {f} » dépasse 240 Ko de texte : découpe-le en plusieurs documents.', { f: d.title }));
+    state.vault[d.id] = d;
+    await writeKey(vaultKey(d.id), js);
+  }
+  async function deleteVaultDoc(id) {
+    delete state.vault[id];
+    await writeKey(vaultKey(id), ''); // l'API n'a pas de suppression : la clé est réécrite vide
+  }
+  function refreshVaultCards() {
+    const c = cur();
+    if (c) c.cards.filter((k) => k.type === 'vault').forEach(refreshCard);
+  }
+  async function importMdFiles(files) {
+    let n = 0, refused = 0;
+    for (const f of Array.from(files)) {
+      if (!/\.(md|markdown|txt)$/i.test(f.name)) continue;
+      if (f.size > MAX_CARD_CHARS) { refused++; continue; }
+      const content = await readFile(f, 'text');
+      const now = Date.now();
+      try { await saveVaultDoc({ id: uid(), title: docTitleFrom(content, f.name), content, created: now, updated: now }); n++; }
+      catch (e) { refused++; }
+    }
+    if (n) snack(t('{n} document(s) ajouté(s) au coffre', { n }), 'SUCCESS');
+    if (refused) snack(t('{n} fichier(s) non importé(s) : plus de 240 Ko de texte', { n: refused }), 'WARNING');
+    if (!n && !refused) snack(t('Aucun fichier .md trouvé'), 'WARNING');
+    return n;
+  }
+
+  /* --- Fenêtre du coffre : gérer les documents, et en choisir pour une tuile --- */
+  function vaultDialog(opts) {
+    opts = opts || {};
+    const pick = !!opts.pick; // choisir des documents pour une tuile
+    const chosen = new Set(opts.selected || []);
+    return new Promise((resolve) => {
+      hideFloating();
+      const m = $('#modal');
+      const close = (val) => { m.hidden = true; m.innerHTML = ''; document.removeEventListener('keydown', onKey, true); resolve(val); };
+      const onKey = (e) => { if (e.key === 'Escape' && m.querySelector('.vault-dlg')) { e.preventDefault(); close(null); } };
+      document.addEventListener('keydown', onKey, true);
+      let q = '';
+      const render = () => {
+        const docs = vaultDocs().filter((d) => !q || (d.title + '\n' + d.content).toLowerCase().includes(q.toLowerCase()));
+        m.querySelector('.vault-list').innerHTML = docs.length ? docs.map((d) =>
+          '<div class="vault-item" data-doc="' + esc(d.id) + '">' +
+          (pick ? '<input type="checkbox" class="v-check"' + (chosen.has(d.id) ? ' checked' : '') + ' aria-label="' + esc(t('Choisir')) + '">' : '') +
+          '<button type="button" class="v-open" title="' + esc(t('Ouvrir en plein écran')) + '">📄 ' + esc(d.title || t('Sans titre')) + '</button>' +
+          '<span class="v-date">' + esc(fmtDate(d.updated || d.created)) + '</span>' +
+          (pick ? '' : '<button type="button" class="v-dl icon" title="' + esc(t('Télécharger (.md)')) + '">' + icon('download') + '</button>' +
+            '<button type="button" class="v-rm icon" title="' + esc(t('Supprimer du coffre')) + '">' + icon('x') + '</button>') +
+          '</div>').join('')
+          : '<div class="vault-empty">' + esc(Object.keys(state.vault).length ? t('Aucun résultat') : t('Le coffre est vide : crée un document ou importe tes fichiers .md.')) + '</div>';
+        const cnt = m.querySelector('.v-count');
+        if (cnt) cnt.textContent = pick ? t('{n} sélectionné(s)', { n: chosen.size }) : t('{n} document(s)', { n: Object.keys(state.vault).length });
+      };
+      m.innerHTML = '<div class="dlg vault-dlg"><div class="vault-head"><h3>🗄 ' + esc(pick ? t('Choisir des documents du coffre') : t('Coffre à MD')) + '</h3>' +
+        '<span class="v-count"></span></div>' +
+        '<p class="help">' + esc(t('Tes documents Markdown, rangés dans Super Productivity et synchronisés sur tous tes appareils. Ajoute une tuile Coffre à un canvas pour y lister ceux qui te servent.')) + '</p>' +
+        '<div class="vault-tools"><input type="search" class="v-search" placeholder="' + esc(t('Rechercher dans le coffre…')) + '">' +
+        '<button type="button" data-v="new">+ ' + esc(t('Nouveau')) + '</button>' +
+        '<button type="button" data-v="files">' + esc(t('Importer des .md')) + '</button>' +
+        '<button type="button" data-v="folder">' + esc(t('Importer un dossier')) + '</button></div>' +
+        '<div class="vault-list"></div>' +
+        '<div class="btns"><button type="button" data-v="close">' + esc(pick ? t('Annuler') : t('Fermer')) + '</button>' +
+        (pick ? '<button type="button" class="primary" data-v="ok">' + esc(t('Valider')) + '</button>'
+          : (cur() ? '<button type="button" class="primary" data-v="tile">' + esc(t('Ajouter une tuile Coffre au canvas')) + '</button>' : '')) + '</div></div>';
+      m.hidden = false;
+      render();
+      m.querySelector('.v-search').addEventListener('input', (e) => { q = e.target.value; render(); });
+      m.onclick = async (e) => {
+        if (e.target === m) { close(null); return; }
+        const item = e.target.closest('.vault-item');
+        const id = item && item.dataset.doc;
+        if (e.target.closest('.v-check')) { if (e.target.checked) chosen.add(id); else chosen.delete(id); render(); return; }
+        if (e.target.closest('.v-open')) { openVaultDoc(id, { back: () => vaultDialog(Object.assign({}, opts, { selected: [...chosen] })).then(resolve) }); document.removeEventListener('keydown', onKey, true); return; }
+        if (e.target.closest('.v-dl')) { const d = state.vault[id]; if (d) saveText(safeFileName(d.title) + '.md', d.content).catch((err) => snack(errMsg(err), 'ERROR')); return; }
+        if (e.target.closest('.v-rm')) {
+          const d = state.vault[id];
+          if (!d || !confirm(t('Supprimer « {t} » du coffre ? Les tuiles qui le listent afficheront « document supprimé ».', { t: d.title }))) return;
+          await deleteVaultDoc(id); render(); refreshVaultCards(); return;
+        }
+        const b = e.target.closest('button[data-v]');
+        if (!b) return;
+        const v = b.dataset.v;
+        if (v === 'close') close(null);
+        else if (v === 'ok') close([...chosen].filter((x) => state.vault[x]));
+        else if (v === 'tile') { close(null); addVaultCard(); }
+        else if (v === 'new') {
+          const now = Date.now();
+          const d = { id: uid(), title: t('Nouveau document'), content: '# ' + t('Nouveau document') + '\n\n', created: now, updated: now };
+          await saveVaultDoc(d);
+          if (pick) chosen.add(d.id);
+          document.removeEventListener('keydown', onKey, true);
+          openVaultDoc(d.id, { edit: true, back: () => vaultDialog(Object.assign({}, opts, { selected: [...chosen] })).then(resolve) });
+        } else if (v === 'files' || v === 'folder') {
+          const inp = document.createElement('input');
+          inp.type = 'file'; inp.multiple = true; inp.accept = '.md,.markdown,.txt,text/markdown,text/plain';
+          if (v === 'folder') inp.webkitdirectory = true;
+          inp.onchange = async () => {
+            const before = new Set(Object.keys(state.vault));
+            await importMdFiles(inp.files);
+            if (pick) Object.keys(state.vault).forEach((x) => { if (!before.has(x)) chosen.add(x); });
+            render();
+          };
+          inp.click();
+        }
+      };
+    });
+  }
+
+  /* --- Lecture en plein écran (et modification) d'un document du coffre --- */
+  function openVaultDoc(id, opts) {
+    opts = opts || {};
+    const d = state.vault[id];
+    if (!d) { snack(t('Ce document n’est plus dans le coffre.'), 'WARNING'); return; }
+    hideFloating();
+    const m = $('#modal');
+    let editing = !!opts.edit;
+    const finish = () => {
+      document.removeEventListener('keydown', onKey, true);
+      m.onchange = null;
+      m.hidden = true; m.innerHTML = '';
+      if (opts.back) opts.back();
+    };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      if (editing) { editing = false; render(); } else finish();
+    };
+    document.addEventListener('keydown', onKey, true);
+    const render = () => {
+      const doc = state.vault[id] || d;
+      m.innerHTML = '<div class="vault-reader"><div class="vr-head">' +
+        (editing ? '<input class="vr-title" value="' + esc(doc.title) + '" aria-label="' + esc(t('Titre')) + '">' : '<h2>📄 ' + esc(doc.title || t('Sans titre')) + '</h2>') +
+        '<span class="vr-acts">' +
+        (editing ? '<button type="button" data-r="cancel">' + esc(t('Annuler')) + '</button><button type="button" class="primary" data-r="save">' + esc(t('Enregistrer')) + '</button>'
+          : '<button type="button" data-r="edit">' + icon('pencil') + ' ' + esc(t('Modifier')) + '</button><button type="button" data-r="dl" title="' + esc(t('Télécharger (.md)')) + '">' + icon('download') + '</button>' +
+            '<button type="button" data-r="close">' + esc(opts.back ? t('Retour au coffre') : t('Fermer')) + '</button>') +
+        '</span></div>' +
+        (editing ? '<textarea class="vr-text" spellcheck="true">' + esc(doc.content) + '</textarea>'
+          : '<div class="vr-body md">' + (doc.content.trim() ? renderMd(doc.content) : '<p class="placeholder">' + esc(t('Document vide — clique sur Modifier.')) + '</p>') + '</div>') +
+        '</div>';
+      m.hidden = false;
+      const ta = m.querySelector('.vr-text');
+      if (ta) setTimeout(() => ta.focus(), 0);
+    };
+    render();
+    // cases à cocher du document : cliquables en lecture, comme dans une tuile Note
+    m.onchange = async (e) => {
+      const box = e.target.closest('.vr-body input[type="checkbox"]');
+      if (!box) return;
+      const doc = state.vault[id];
+      const boxes = [...m.querySelectorAll('.vr-body input[type="checkbox"]')];
+      const n = boxes.indexOf(box);
+      const lines = doc.content.split('\n');
+      const idx = lines.map((l, i) => (/^\s*[-*+]\s+\[[ xX]\]/.test(l) ? i : -1)).filter((i) => i >= 0)[n];
+      if (idx == null) return;
+      lines[idx] = lines[idx].replace(/\[[ xX]\]/, box.checked ? '[x]' : '[ ]');
+      try { await saveVaultDoc(Object.assign({}, doc, { content: lines.join('\n'), updated: Date.now() })); }
+      catch (err) { snack(errMsg(err), 'ERROR'); }
+    };
+    m.onclick = async (e) => {
+      const b = e.target.closest('button[data-r]');
+      if (!b) return;
+      const r = b.dataset.r;
+      if (r === 'close') finish();
+      else if (r === 'edit') { editing = true; render(); }
+      else if (r === 'cancel') { editing = false; render(); }
+      else if (r === 'dl') { const doc = state.vault[id]; saveText(safeFileName(doc.title) + '.md', doc.content).catch((err) => snack(errMsg(err), 'ERROR')); }
+      else if (r === 'save') {
+        const content = m.querySelector('.vr-text').value;
+        const title = m.querySelector('.vr-title').value.trim() || docTitleFrom(content);
+        try {
+          await saveVaultDoc(Object.assign({}, state.vault[id], { title, content, updated: Date.now() }));
+          editing = false; render(); refreshVaultCards();
+        } catch (err) { snack(errMsg(err), 'ERROR'); }
+      }
+    };
+  }
+
+  /* --- Tuile Coffre --- */
+  async function addVaultCard(pos) {
+    if (!cur()) return;
+    const docs = await vaultDialog({ pick: true, selected: [] });
+    if (!docs) return;
+    addCard({ type: 'vault', title: t('Documents'), docs, w: 312, h: Math.min(456, 120 + docs.length * 34) }, pos);
+  }
+  function vaultBodyHtml(k) {
+    const rows = (k.docs || []).map((id) => {
+      const d = state.vault[id];
+      return '<div class="vrow" data-doc="' + esc(id) + '">' +
+        (d ? '<a href="#" class="vtitle" title="' + esc(t('Ouvrir en plein écran')) + '">📄 ' + esc(d.title || t('Sans titre')) + '</a>'
+          : '<span class="vtitle gone">' + esc(t('document supprimé')) + '</span>') +
+        '<button class="v-del" title="' + esc(t('Retirer de la tuile (reste dans le coffre)')) + '">' + icon('x') + '</button></div>';
+    }).join('');
+    return '<div class="vlist">' + (rows || '<div class="placeholder">' + esc(t('Aucun document : clique sur + pour en choisir dans le coffre.')) + '</div>') + '</div>' +
+      '<button class="v-add" title="' + esc(t('Ajouter des documents du coffre')) + '">' + icon('plus') + '</button>';
+  }
+  async function vaultCardClick(k, e) {
+    const row = e.target.closest('.vrow');
+    if (e.target.closest('.v-del') && row) {
+      k.docs = (k.docs || []).filter((x) => x !== row.dataset.doc);
+      refreshCard(k); scheduleSave(); return true;
+    }
+    if (e.target.closest('.v-add')) {
+      const docs = await vaultDialog({ pick: true, selected: k.docs || [] });
+      if (docs) { k.docs = docs; refreshCard(k); scheduleSave(); }
+      return true;
+    }
+    if (e.target.closest('a.vtitle') && row) { e.preventDefault(); openVaultDoc(row.dataset.doc); return true; }
+    return false;
+  }
 
   /*@@TUTORIAL@@*/
 
@@ -3693,6 +4066,7 @@
     setStatus(t('Chargement…'));
     try {
       await Promise.all([loadAll(), loadSpRefs()]);
+      await loadVault().catch((e) => console.warn('[Kibellule Canvas] coffre illisible', e));
       updateSnapButton();
       applyCompact();
       let firstId = null;

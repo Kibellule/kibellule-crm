@@ -5,6 +5,22 @@
      présenté par une note (une vraie tuile kDrive pointe vers le kDrive de l'utilisateur). */
   const TUTO_IMG = __TUTO_IMG__;
   const TUTO_DOC = __TUTO_DOC__;
+  const TUTO_VAULT = {
+    fr: { title: 'Bienvenue dans le coffre', content: '# Bienvenue dans le coffre 🗄\n\n' +
+      'Le **coffre à MD** range tous tes documents Markdown dans Super Productivity, synchronisés sur tous tes appareils.\n\n' +
+      '- **🗄 Coffre** dans la barre d’outils : créer un document, importer des fichiers `.md` ou **tout un dossier**, rechercher\n' +
+      '- Une **tuile Coffre** liste les documents utiles au canvas en cours (bouton **+**)\n' +
+      '- Un clic sur un titre ouvre le document **en plein écran**, avec **Modifier** et **Télécharger (.md)**\n' +
+      '- La recherche à gauche fouille aussi dans le coffre\n\n' +
+      '> Retirer un document d’une tuile ne le supprime pas du coffre.' },
+    en: { title: 'Welcome to the vault', content: '# Welcome to the vault 🗄\n\n' +
+      'The **MD vault** keeps all your Markdown documents in Super Productivity, synced across all your devices.\n\n' +
+      '- **🗄 Vault** in the toolbar: create a document, import `.md` files or **a whole folder**, search\n' +
+      '- A **Vault tile** lists the documents you need for the current canvas (**+** button)\n' +
+      '- Click a title to open the document **full screen**, with **Edit** and **Download (.md)**\n' +
+      '- The search on the left also looks inside the vault\n\n' +
+      '> Removing a document from a tile does not delete it from the vault.' },
+  };
   const TUTO = {
     fr: {
       title: 'Tutoriel Kibellule CRM',
@@ -54,6 +70,7 @@
           '> Une citation\n\n' +
           '- [x] Une case cochée\n' +
           '- [ ] Une case à cocher : clique dessus !' },
+        { type: 'vault', color: 'brown', title: 'Coffre à MD', docs: [a.vaultDoc], x: 48, y: 1296, w: 384, h: 168 },
         { type: 'link', color: 'cyan', url: 'https://super-productivity.com/', title: 'Super Productivity', x: 456, y: 864, w: 336, h: 192,
           description: 'Une tuile **lien**. Au survol, l’icône appareil photo capture le site (service WordPress mShots, ton accord est demandé avant).' },
         { type: 'file', color: 'lime', assetId: a.doc, fileName: TUTO_DOC.fr.name, mime: 'text/markdown', size: TUTO_DOC.fr.size, x: 456, y: 1080, w: 336, h: 192,
@@ -126,6 +143,7 @@
           '> A quote\n\n' +
           '- [x] A checked box\n' +
           '- [ ] A checkbox: click it!' },
+        { type: 'vault', color: 'brown', title: 'MD vault', docs: [a.vaultDoc], x: 48, y: 1296, w: 384, h: 168 },
         { type: 'link', color: 'cyan', url: 'https://super-productivity.com/', title: 'Super Productivity', x: 456, y: 864, w: 336, h: 192,
           description: 'A **link** tile. On hover, the camera icon captures the site (WordPress mShots service, your consent is asked first).' },
         { type: 'file', color: 'lime', assetId: a.doc, fileName: TUTO_DOC.en.name, mime: 'text/markdown', size: TUTO_DOC.en.size, x: 456, y: 1080, w: 336, h: 192,
@@ -165,7 +183,10 @@
         logo: await putAsset(TUTO_IMG.logo),
         dash: await putAsset(TUTO_IMG.dash),
         doc: await putAsset(TUTO_DOC[lang].dataUrl),
+        vaultDoc: uid(),
       };
+      const vnow = Date.now();
+      await saveVaultDoc({ id: assets.vaultDoc, title: TUTO_VAULT[lang].title, content: TUTO_VAULT[lang].content, created: vnow, updated: vnow });
       const now = Date.now();
       c.cards = T.cards(assets).map((k) => {
         const card = Object.assign({ id: uid(), created: now, tuto: true }, k);

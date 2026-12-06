@@ -25,12 +25,13 @@ Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0
 
 | CRM | Canvas |
 |---|---|
-| Tableau de bord : pipeline, gagné, factures à encaisser, relances, projets en cours | Tuiles : note Markdown, liste, lien (avec capture du site), photo, document, kDrive |
+| Tableau de bord : pipeline, gagné, factures à encaisser, relances, projets en cours | Tuiles : note Markdown, liste, lien (avec capture du site), photo, document, kDrive, coffre |
 | Fiches contacts et entreprises, réseaux sociaux, notes | Couleurs, fonds, dossiers, épinglage, recherche plein texte |
 | Pipeline par glisser-déposer | Annuler / refaire, magnétisme, zoom |
 | Opportunité gagnée → projet SP, tag client et tâches types | Export JPG et Markdown, sauvegarde JSON |
 | Devis et factures (faits dans Indy, suivis ici) | Lien vers un client ou un projet SP |
 | Taux horaire ou TJM réel à la clôture du projet | Fichiers lus directement depuis kDrive (Infomaniak) |
+| | **Coffre à MD** : tous tes documents Markdown, importés d'un dossier du PC, lus en plein écran |
 
 Toutes les données sont enregistrées dans Super Productivity et suivent sa synchronisation. La documentation complète est dans [`docs/documentation.md`](docs/documentation.md).
 

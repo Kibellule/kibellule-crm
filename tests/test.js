@@ -64,7 +64,7 @@ async function appFrame(page, title) {
   ok(imgs.length === 2 && imgs.every((w) => w > 0), 'photos affichées ' + imgs);
   await page.screenshot({ path: path.join(OUT, 'tuto-fr.png') }); ok(await cv.evaluate(() => document.querySelector('#backupHint').hidden), 'pas de rappel de sauvegarde au premier lancement'); await cv.click('#btnFit'); await sleep(500); await page.screenshot({ path: path.join(OUT, 'tuto-fr-fit.png') });
   const st = await page.evaluate(() => { const k = Object.keys(STORE); return { canvas: k.filter((x) => x.startsWith('canvas_')).length, card: k.filter((x) => x.startsWith('card_') && STORE[x]).length, asset: k.filter((x) => x.startsWith('asset_') && STORE[x]).length, idx: JSON.parse(STORE.index) }; });
-  ok(st.canvas === 2 && st.card === 24, 'stockage : ' + st.canvas + ' canvas, ' + st.card + ' tuiles, ' + st.asset + ' clés de fichiers');
+  ok(st.canvas === 2 && st.card === 26, 'stockage : ' + st.canvas + ' canvas, ' + st.card + ' tuiles, ' + st.asset + ' clés de fichiers');
   ok(st.idx.settings.tutorialsDone === true, 'réglage tutorialsDone enregistré');
   const pinned = await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('canvas_')).map((k) => JSON.parse(STORE[k])).filter((m) => m.pinned).length);
   ok(pinned === 2, 'les deux tutoriels épinglés');
@@ -113,6 +113,99 @@ async function appFrame(page, title) {
     ok(imp && imp.length === 2 && imp.some((x) => x.startsWith('note:📎')) && imp.some((x) => x === 'image:fichier'), 'sauvegarde importée : ' + JSON.stringify(imp));
     ok(big2 <= 500 * 1024 && /trop lourd/.test(logs2), 'aucun fichier > 500 Ko enregistré, message affiché');
   }
+  // tutoriels : un document d'exemple dans le coffre pour chaque langue, une tuile Coffre dans chaque tutoriel
+  ok(types.includes('vault'), 'tuile Coffre dans le tutoriel');
+  ok((await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).length)) === 2, 'coffre : 2 documents d’exemple (FR, EN)');
+  const nCards = () => cv.evaluate(() => document.querySelectorAll('#world .card').length);
+
+  // bug 1 : cliquer-glisser une photo déplaçait… une copie ; maintenant la tuile se déplace, sans plein écran
+  await cv.evaluate(() => { const v = document.querySelector('#btnFit'); v.click(); });
+  await sleep(400);
+  const n0 = await nCards();
+  const photo = cv.locator('.card-image:not(.frameless) .img-wrap img').first();
+  const id0 = await photo.evaluate((img) => img.closest('.card').dataset.id);
+  const left0 = await photo.evaluate((img) => img.closest('.card').style.left);
+  const bb = await photo.boundingBox();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(bb.x + bb.width / 2 + i * 12, bb.y + bb.height / 2 + i * 4);
+  await page.mouse.up();
+  await sleep(600);
+  const left1 = await cv.evaluate((id) => document.querySelector('.card[data-id="' + id + '"]').style.left, id0);
+  ok((await nCards()) === n0 && left1 !== left0, 'photo glissée : la tuile se déplace (' + left0 + ' → ' + left1 + '), aucune copie');
+  ok(await cv.evaluate(() => document.querySelector('#modal').hidden), 'pas de plein écran après un déplacement');
+  await page.mouse.click(bb.x + bb.width / 2 + 120, bb.y + bb.height / 2 + 40);
+  await sleep(400);
+  ok(await cv.evaluate(() => !!document.querySelector('#modal .lightbox')), 'un simple clic sur la photo l’agrandit toujours');
+  await cv.evaluate(() => document.querySelector('#modal').click());
+  await sleep(300);
+
+  // bug 2 : le clic molette (collage de la sélection sous Linux) créait une tuile
+  const paste = (txt) => cv.evaluate((txt) => {
+    const dt = new DataTransfer(); dt.setData('text/plain', txt);
+    document.querySelector('#viewport').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, txt);
+  const vb = await cv.locator('#viewport').boundingBox();
+  await page.mouse.click(vb.x + 30, vb.y + vb.height - 30, { button: 'middle' });
+  await paste('texte de la sélection');
+  await sleep(500);
+  ok((await nCards()) === n0, 'clic molette : aucune tuile créée');
+  await sleep(900);
+  await paste('collage voulu (Ctrl+V)');
+  await sleep(500);
+  ok((await nCards()) === n0 + 1, 'Ctrl+V crée toujours une tuile');
+
+  // coffre à MD : import de fichiers .md, tuile, plein écran, modification, recherche
+  await cv.locator('#btnVault').click();
+  await cv.locator('.vault-dlg').waitFor();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), cv.locator('.vault-dlg button[data-v="files"]').click()]);
+  await chooser.setFiles([
+    { name: 'procedure-devis.md', mimeType: 'text/markdown', buffer: Buffer.from('# Procédure devis\n\nToujours **relire** le montant.\n\n- [ ] Envoyer') },
+    { name: 'checklist-onboarding.md', mimeType: 'text/markdown', buffer: Buffer.from('# Onboarding client\n\nÉtapes du kibellulemot de démarrage.') },
+    { name: 'image.png', mimeType: 'image/png', buffer: Buffer.from('x') },
+  ]);
+  await sleep(1500);
+  ok((await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).length)) === 4, 'coffre : 2 fichiers .md importés (le .png est ignoré)');
+  ok((await cv.locator('.vault-item').count()) === 4, 'la fenêtre du coffre liste 4 documents');
+  await page.screenshot({ path: path.join(OUT, 'coffre-fenetre.png') });
+  await cv.locator('.vault-dlg button[data-v="tile"]').click();
+  await cv.locator('.vault-dlg').waitFor();
+  await cv.locator('.vault-item', { hasText: 'Procédure devis' }).locator('.v-check').check();
+  await cv.locator('.vault-item', { hasText: 'Onboarding client' }).locator('.v-check').check();
+  await cv.locator('.vault-dlg button[data-v="ok"]').click();
+  await sleep(500);
+  const vcard = cv.locator('.card-vault').last();
+  ok((await vcard.locator('a.vtitle').count()) === 2, 'tuile Coffre créée avec 2 documents');
+  await vcard.locator('a.vtitle', { hasText: 'Procédure devis' }).click();
+  await sleep(300);
+  ok((await cv.locator('.vault-reader .vr-body h1').innerText()) === 'Procédure devis', 'clic sur le titre : document en plein écran');
+  await page.screenshot({ path: path.join(OUT, 'coffre-plein-ecran.png') });
+  await cv.locator('.vault-reader .vr-body input[type="checkbox"]').first().check();
+  await sleep(1200);
+  ok(await page.evaluate(() => Object.keys(STORE).some((k) => k.startsWith('vault_') && /- \[x\] Envoyer/.test(STORE[k] || ''))), 'case cochée en lecture : enregistrée dans le document');
+  await cv.locator('.vault-reader button[data-r="edit"]').click();
+  await cv.locator('.vault-reader .vr-text').fill('# Procédure devis\n\nVersion modifiée.');
+  await cv.locator('.vault-reader button[data-r="save"]').click();
+  await sleep(1200);
+  ok(await page.evaluate(() => Object.keys(STORE).some((k) => k.startsWith('vault_') && /Version modifiée/.test(STORE[k] || ''))), 'modification enregistrée dans le coffre');
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  ok(await cv.evaluate(() => document.querySelector('#modal').hidden), 'Échap ferme le plein écran');
+  await vcard.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(OUT, 'coffre-tuile.png') });
+  await cv.locator('#search').fill('kibellulemot');
+  await sleep(400);
+  ok((await cv.locator('#results li[data-vdoc]').count()) === 1, 'la recherche trouve le texte d’un document du coffre');
+  await cv.locator('#results li[data-vdoc]').click();
+  await sleep(300);
+  ok((await cv.locator('.vault-reader h2').innerText()).includes('Onboarding client'), 'clic sur le résultat : document en plein écran');
+  await page.keyboard.press('Escape');
+  await cv.locator('#search').fill('');
+  await vcard.hover();
+  await vcard.locator('.vrow').first().hover();
+  await vcard.locator('.vrow').first().locator('.v-del').click();
+  await sleep(400);
+  ok((await vcard.locator('a.vtitle').count()) === 1 && (await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).length)) === 4,
+    'retirer de la tuile ne supprime pas du coffre');
   // téléchargement du document joint
   await cv.hover('.card-file'); await cv.click('.card-file [data-act="download"]'); await sleep(800);
   ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));

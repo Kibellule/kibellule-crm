@@ -16,7 +16,7 @@ Sources :
 """
 import base64, json, os, zipfile
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 MAX_INDEX_HTML = 1024 * 1024  # limite de Super Productivity (MAX_PLUGIN_INDEX_HTML_SIZE)
