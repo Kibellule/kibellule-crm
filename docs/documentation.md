@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.2.0
+- **Version actuelle** : 1.3.0
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -53,7 +53,7 @@ Contenu du ZIP :
 - **Choix de la partie affichée** : les entrées de menu CRM et Canvas appellent `showIndexHtmlAsView()` après avoir noté la vue demandée. Si l'interface est déjà affichée, SP ne la recharge pas (même route : vérifié dans `plugin-index.component.ts`). La page d'accueil interroge donc `plugin.js` (message `takePendingView`) toutes les 0,4 s tant qu'elle est visible. La dernière vue est mémorisée sur l'appareil.
 - **CRM ↔ Canvas** : la passerelle non officielle `window.__spPluginBridge` n'existe plus. Les deux parties partagent maintenant les mêmes données : `plugin.js` lit et crée les canvas (`canvasList`, `canvasCreate`), et la page d'accueil bascule sur Canvas pour ouvrir le canvas demandé.
 - Les clés de stockage des deux parties ne se chevauchent pas (CRM : `settings`, `projectTags`, `co_`, `ct_`, `op_`, `ix_` ; Canvas : `index`, `canvas_`, `card_`, `asset_`, `vault_`).
-- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.2.0 fait environ 610 Ko, images des tutoriels comprises.
+- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.3.0 fait environ 645 Ko, images des tutoriels comprises.
 
 ---
 
@@ -235,10 +235,14 @@ Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), affiche
 - **Aperçu avant chaque import** : nombre de documents, de dossiers, taille, fichiers ignorés. **300 documents au plus par import** (le coffre est synchronisé sur chaque appareil : importer un sous-dossier à la fois).
 - **Réimport d'un fichier modifié** : reconnu par son chemin d'origine (ou, pour les documents plus anciens, par son titre). Choix : **remplacer** (par défaut, le document garde sa place dans les tuiles), garder l'ancienne version, ou garder les deux.
 - **Sélection multiple** : cases à cocher, « Tout cocher (liste affichée) », puis **Déplacer vers…** un dossier ou **Supprimer**. Recherche dans les titres et le contenu.
-- Chaque document : lecture **en plein écran** (Échap pour fermer), **Modifier** (titre et texte), **Télécharger (.md)**, supprimer. Les cases à cocher sont cliquables en lecture et enregistrées.
+- Chaque document : lecture **en plein écran** (Échap pour fermer), **Modifier** (titre et texte), **Télécharger (.md)**. Les cases à cocher sont cliquables en lecture et enregistrées.
+- **Barre de mise en forme** en mode Modifier : titres H1 à H3, gras, italique, barré, code, liste à puces, liste numérotée, cases à cocher, citation, bloc de code, séparateur, lien web, lien vers un document. Un clic applique ou retire la mise en forme sur la sélection (ou les lignes sélectionnées). Les tuiles Note ont la même barre (sauf bloc de code et séparateur), qui apparaît quand on sélectionne du texte.
+- **Liens entre documents** (notation Obsidian) : sélectionner un mot puis **📄 [[ ]]**, choisir le document (ou en créer un) → `[[Titre]]`, ou `[[Titre|mot]]` si le mot diffère du titre. Un lien vise un document par son titre (majuscules ignorées) ou par le nom de son fichier d'origine : les liens d'un dossier Obsidian importé fonctionnent. En lecture : clic → l'autre document, bouton **← retour** ; lien vers un document absent **barré** (clic : proposition de le créer). Les liens marchent aussi dans les tuiles Note.
+- **Documents qui pointent ici** : liste en bas de chaque document, cliquable.
+- **Renommage** : changer le titre d'un document met à jour les liens `[[…]]` des autres documents du coffre (pas ceux des tuiles Note).
 - **Tuile Coffre** : « Ajouter une tuile Coffre au canvas », puis cocher les documents utiles à ce canvas.
 - La **recherche** de la liste des canvas fouille aussi le coffre ; un clic sur un résultat ouvre le document.
-- Le coffre fait partie de la **sauvegarde** JSON (documents réimportés sans doublon). L'export `.md` d'un canvas garde les références de la tuile Coffre.
+- Le coffre fait partie de la **sauvegarde** JSON : documents, dossiers (y compris vides), liens. À l'import, un document déjà présent (même identifiant, ou même titre et même contenu) n'est pas recréé, et les tuiles Coffre sont reliées aux bons documents. L'export `.md` d'un canvas garde les références de la tuile Coffre.
 - Pourquoi pas un dossier du PC relu en direct : un plugin ne peut pas lire un dossier de façon fiable et durable (accès au disque réservé aux plugins qui demandent l'exécution de code sur l'ordinateur, absent du web et du mobile). Le coffre fonctionne partout, y compris sur le téléphone.
 
 #### Import / export
@@ -409,6 +413,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.3.0 | **Barre de mise en forme Markdown** (coffre et tuiles Note) ; **liens entre documents** `[[…]]` (choix du document, navigation avec retour, liens absents barrés et création, documents qui pointent ici, mise à jour au renommage, liens Obsidian) ; restauration d’une sauvegarde sans doublon des documents identiques |
 | 1.2.0 | **Coffre à MD** (documents Markdown synchronisés, dossiers, import de fichiers ou d'un dossier avec aperçu et remplacement des fichiers réimportés, sélection multiple, tuile Coffre, lecture et modification en plein écran, recherche) ; corrections : cliquer-glisser une photo la dupliquait (elle déplace maintenant sa tuile), le clic molette collait la sélection dans le canvas (il déplace maintenant la vue) |
 | 1.1.0 | Plafond de **500 Ko par fichier** (demande du mainteneur de SP) : photos recompressées automatiquement (objectif 300 Ko), document trop lourd refusé avec un message, fichiers trop lourds remplacés par une note à l’import d’un `.md` ou d’une sauvegarde ; activation du plugin ajoutée aux étapes d’installation |
 | 1.0.0 | Première version publique. Fusion de CRM Clients 1.7.0 et Canvas Markdown 1.11.1 en **Kibellule CRM** ; parties renommées **CRM** et **Canvas** ; deux entrées de menu et deux raccourcis ; tutoriels FR et EN épinglés créés au premier lancement ; note de bienvenue retirée ; lien CRM ↔ Canvas sans passerelle non officielle ; textes d'aide des tags mis à jour |
@@ -427,7 +432,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.2.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.3.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
 - tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 26 tuiles enregistrées (dont une tuile Coffre par tutoriel) ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
@@ -436,6 +441,8 @@ Version 1.2.0 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - photo cliquée-glissée : la tuile se déplace sans copie ni plein écran ; simple clic : plein écran ;
 - clic molette : aucune tuile créée ; Ctrl+V crée toujours une tuile ;
 - coffre : aperçu avant import, import de fichiers `.md` (un `.png` ignoré), réimport d'un fichier modifié (remplacé, sans doublon), import d'un dossier (arborescence gardée, `node_modules`, `.git` et autres formats ignorés), refus au-delà de 300 documents, filtre par dossier, déplacement et suppression de documents cochés, tuile Coffre, plein écran, case cochée enregistrée, modification, recherche, retrait d'une tuile sans suppression du coffre ;
+- barre de mise en forme (gras, liste numérotée, cases à cocher) ; lien `[[Titre|mot]]` créé depuis la sélection ; lien valide et lien barré ; navigation, retour et documents qui pointent ici ; renommage suivi par les liens ; création d'un document depuis un lien absent ; barre complète et lien cliquable dans une tuile Note ;
+- sauvegarde puis restauration dans une installation vierge : documents, dossier vide, liens et tuiles Coffre récupérés, documents d'exemple non dupliqués ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
 
 Les tests des versions précédentes de chaque partie restent valables pour leurs fonctions (code repris tel quel).

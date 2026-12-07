@@ -11,14 +11,16 @@
       '- **🗄 Coffre** dans la barre d’outils : créer un document, importer des fichiers `.md` ou **tout un dossier**, rechercher\n' +
       '- Une **tuile Coffre** liste les documents utiles au canvas en cours (bouton **+**)\n' +
       '- Un clic sur un titre ouvre le document **en plein écran**, avec **Modifier** et **Télécharger (.md)**\n' +
-      '- La recherche à gauche fouille aussi dans le coffre\n\n' +
+      '- La recherche à gauche fouille aussi dans le coffre\n' +
+      '- En mode **Modifier** : barre de mise en forme ; sélectionne un mot puis **📄 [[ ]]** pour le relier à un autre document, par exemple [[Bienvenue dans le coffre]]\n\n' +
       '> Retirer un document d’une tuile ne le supprime pas du coffre.' },
     en: { title: 'Welcome to the vault', content: '# Welcome to the vault 🗄\n\n' +
       'The **MD vault** keeps all your Markdown documents in Super Productivity, synced across all your devices.\n\n' +
       '- **🗄 Vault** in the toolbar: create a document, import `.md` files or **a whole folder**, search\n' +
       '- A **Vault tile** lists the documents you need for the current canvas (**+** button)\n' +
       '- Click a title to open the document **full screen**, with **Edit** and **Download (.md)**\n' +
-      '- The search on the left also looks inside the vault\n\n' +
+      '- The search on the left also looks inside the vault\n' +
+      '- In **Edit** mode: formatting bar; select a word then **📄 [[ ]]** to link it to another document, for example [[Welcome to the vault]]\n\n' +
       '> Removing a document from a tile does not delete it from the vault.' },
   };
   const TUTO = {

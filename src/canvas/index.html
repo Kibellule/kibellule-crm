@@ -298,6 +298,14 @@
     border-radius: 8px; box-shadow: var(--shadow); padding: 3px;
   }
   #fmtbar button { border: none; padding: 3px 8px; min-width: 30px; justify-content: center; }
+  #fmtbar button code, .vr-tools button code { font-size: 11px; background: none; }
+  .vr-tools { display: flex; flex-wrap: wrap; gap: 2px; align-self: center; width: min(880px, calc(100% - 32px)); margin-top: 10px; }
+  .vr-tools button { padding: 3px 8px; min-width: 32px; justify-content: center; }
+  .vr-tools .sep { width: 1px; background: var(--border); margin: 2px 4px; }
+  a.wikilink { color: var(--accent); text-decoration: none; border-bottom: 1px dashed currentColor; cursor: pointer; }
+  a.wikilink.broken { color: var(--muted); text-decoration: line-through; }
+  .vr-back { padding: 10px max(24px, calc(50% - 420px)) 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .vr-back a { color: var(--accent); margin-right: 10px; cursor: pointer; }
 
   /* ---- Coffre à MD ---- */
   .vlist { display: flex; flex-direction: column; gap: 2px; }
@@ -472,8 +480,17 @@
 <div id="fmtbar" hidden>
   <button data-fmt="h1" title="Titre 1">H1</button>
   <button data-fmt="h2" title="Titre 2">H2</button>
+  <button data-fmt="h3" title="Titre 3">H3</button>
   <button data-fmt="b" title="Gras"><b>B</b></button>
   <button data-fmt="i" title="Italique"><i>I</i></button>
+  <button data-fmt="s" title="Barré"><s>S</s></button>
+  <button data-fmt="code" title="Code"><code>&lt;/&gt;</code></button>
+  <button data-fmt="ul" title="Liste à puces">•</button>
+  <button data-fmt="ol" title="Liste numérotée">1.</button>
+  <button data-fmt="task" title="Case à cocher">☐</button>
+  <button data-fmt="quote" title="Citation">❝</button>
+  <button data-fmt="link" title="Lien web">🔗</button>
+  <button data-fmt="wiki" title="Lien vers un document du coffre">📄</button>
 </div>
 <div id="modal" hidden></div>
 <input type="file" id="fileImage" accept="image/*" multiple hidden>
@@ -785,6 +802,28 @@
     "Supprimer définitivement {n} document(s) du coffre ? Les tuiles qui les listent afficheront « document supprimé ».": "Permanently delete {n} document(s) from the vault? Tiles that list them will show “document deleted”.",
     "{n} document(s) supprimé(s)": "{n} document(s) deleted",
   });
+  Object.assign(EN, {
+    "Ouvrir « {t} »": "Open “{t}”",
+    "Document absent du coffre : clic pour le créer": "Not in the vault: click to create it",
+    "Adresse du lien (https://…)": "Link address (https://…)",
+    "Lier à un document du coffre": "Link to a vault document",
+    "Aucun document « {t} » dans le coffre. Le créer ?": "No document “{t}” in the vault. Create it?",
+    "Revenir au document précédent": "Back to the previous document",
+    "Documents qui pointent ici :": "Documents linking here:",
+    "Liens mis à jour dans {n} document(s)": "Links updated in {n} document(s)",
+    "Titre 3": "Heading 3",
+    "Barré": "Strikethrough",
+    "Code": "Code",
+    "Liste à puces": "Bulleted list",
+    "Liste numérotée": "Numbered list",
+    "Case à cocher": "Checkbox",
+    "Citation": "Quote",
+    "Bloc de code": "Code block",
+    "Séparateur": "Divider",
+    "Lien web": "Web link",
+    "Lien vers un document du coffre": "Link to a vault document",
+  });
+  function tr(fr, p) { return t(fr, p); } // pour les fonctions où « t » désigne une variable locale
   function tooBigMsg(name, size) {
     return t('« {f} » fait {s} : Canvas accepte les fichiers jusqu’à {max}, pour garder la synchronisation légère sur tous tes appareils. Pour un fichier plus lourd, utilise une tuile kDrive ou un lien.',
       { f: name || t('Fichier'), s: fmtSize(size), max: fmtSize(MAX_FILE_BYTES) });
@@ -993,6 +1032,12 @@
     const keep = (html) => { ph.push(html); return '\u0000' + (ph.length - 1) + '\u0000'; };
     let t = esc(src);
     t = t.replace(/`([^`]+)`/g, (m, c) => keep('<code>' + c + '</code>'));
+    t = t.replace(/\[\[([^\[\]|#]+)(#[^\[\]|]*)?(?:\|([^\[\]]+))?\]\]/g, (m, name, sec, label) => {
+      const target = unesc(name).trim();
+      const found = typeof resolveWiki === 'function' && state.vault ? resolveWiki(target) : null;
+      return keep('<a href="#" class="wikilink' + (found ? '' : ' broken') + '" data-wl="' + esc(target) + '" title="' +
+        esc(found ? tr('Ouvrir « {t} »', { t: found.title }) : tr('Document absent du coffre : clic pour le créer')) + '">' + (label || name).trim() + '</a>');
+    });
     t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, u) => {
       const s = safeUrl(unesc(u));
       return s ? keep('<a href="' + esc(s) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>') : m;
@@ -2119,15 +2164,70 @@
     const b = e.target.closest('[data-fmt]');
     const ta = fmtTarget;
     if (!b || !ta) return;
-    const f = b.dataset.fmt;
-    if (f === 'h1') toggleHeading(ta, 1);
-    else if (f === 'h2') toggleHeading(ta, 2);
+    applyFmt(ta, b.dataset.fmt).then((still) => { if (still) showFmtBar(ta); });
+  });
+  /* Applique une mise en forme Markdown à la sélection d'une zone de texte. Les actions qui ouvrent une fenêtre
+     (lien web, lien vers le coffre) peuvent faire perdre le focus : la note sort alors du mode Modifier, et le
+     texte est mis à jour directement dans la tuile. Renvoie vrai si la zone de texte est toujours là. */
+  async function applyFmt(ta, f) {
+    const ctx = { ta, s: ta.selectionStart, e: ta.selectionEnd, value: ta.value, cardId: (ta.closest('.card') || {}).dataset ? ta.closest('.card').dataset.id : null };
+    if (f === 'h1' || f === 'h2' || f === 'h3') toggleHeading(ta, +f[1]);
     else if (f === 'b') toggleWrap(ta, '**');
     else if (f === 'i') toggleWrap(ta, '_');
+    else if (f === 's') toggleWrap(ta, '~~');
+    else if (f === 'code') toggleWrap(ta, '`');
+    else if (f === 'ul' || f === 'ol' || f === 'task' || f === 'quote') togglePrefix(ta, f);
+    else if (f === 'hr') { const v = ta.value; let le = v.indexOf('\n', ta.selectionEnd); if (le === -1) le = v.length; ta.setRangeText('\n\n---\n', le, le, 'end'); }
+    else if (f === 'codeblock') { const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd); ta.setRangeText('\n```\n' + sel + '\n```\n', ta.selectionStart, ta.selectionEnd, 'end'); }
+    else if (f === 'link' || f === 'wiki') {
+      const sel = ctx.value.slice(ctx.s, ctx.e).trim();
+      let ins = null;
+      if (f === 'link') {
+        const url = normalizeUrl(prompt(t('Adresse du lien (https://…)'), 'https://') || '');
+        if (url) ins = '[' + (sel || hostOf(url)) + '](' + url + ')';
+      } else {
+        // la recherche n'est pré-remplie que si un titre contient le texte sélectionné
+        const d = await pickVaultDoc(sel && Object.values(state.vault).some((x) => (x.title || '').toLowerCase().includes(sel.toLowerCase())) ? sel : '');
+        if (d) ins = !sel || sel.toLowerCase() === d.title.toLowerCase() ? '[[' + d.title + ']]' : '[[' + d.title + '|' + sel + ']]';
+      }
+      if (!ins) { if (ta.isConnected) ta.focus(); return ta.isConnected; }
+      const next = ctx.value.slice(0, ctx.s) + ins + ctx.value.slice(ctx.e);
+      if (ta.isConnected) {
+        ta.value = next;
+        ta.focus();
+        ta.setSelectionRange(ctx.s + ins.length, ctx.s + ins.length);
+      } else if (ctx.cardId) { // la note a quitté le mode Modifier pendant la fenêtre : on met la tuile à jour
+        const k = findCard(ctx.cardId);
+        if (k && k.type === 'note' && k.content === ctx.value) { k.content = next; refreshCard(k); scheduleSave(); }
+        return false;
+      }
+    }
+    if (!ta.isConnected) return false;
     ta.dispatchEvent(new Event('input'));
     ta.focus();
-    showFmtBar(ta);
-  });
+    return true;
+  }
+  function togglePrefix(ta, kind) {
+    const v = ta.value;
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    let le = v.indexOf('\n', Math.max(e - 1, s));
+    if (le === -1) le = v.length;
+    const lines = v.slice(ls, le).split('\n');
+    const RE = { ul: /^(\s*)[-*+]\s+(?!\[[ xX]\])/, ol: /^(\s*)\d+[.)]\s+/, task: /^(\s*)[-*+]\s+\[[ xX]\]\s+/, quote: /^>\s?/ };
+    const ANY = /^(\s*)([-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+|>\s?)/;
+    const all = lines.every((l) => !l.trim() || RE[kind].test(l));
+    let n = 0;
+    const out = lines.map((l) => {
+      if (!l.trim()) return l;
+      const bare = l.replace(ANY, '$1');
+      if (all) return bare;
+      const ind = (bare.match(/^\s*/) || [''])[0];
+      const p = kind === 'ul' ? '- ' : kind === 'task' ? '- [ ] ' : kind === 'quote' ? '> ' : (++n) + '. ';
+      return kind === 'quote' ? p + bare : ind + p + bare.slice(ind.length);
+    }).join('\n');
+    ta.setRangeText(out, ls, le, 'select');
+  }
   function toggleWrap(ta, mk) {
     const v = ta.value;
     let s = ta.selectionStart, e = ta.selectionEnd;
@@ -2910,6 +3010,9 @@
       if (!d || !d.id || typeof d.content !== 'string') continue;
       const mine = state.vault[d.id];
       if (mine && mine.content === d.content) { docMap[d.id] = d.id; continue; }
+      // même document déjà présent sous un autre identifiant (ex. documents d'exemple des tutoriels) : pas de doublon
+      const twin = Object.values(state.vault).find((x) => x.title === String(d.title || '') && x.content === d.content);
+      if (twin) { docMap[d.id] = twin.id; continue; }
       const id = mine ? uid() : String(d.id).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || uid();
       try { await saveVaultDoc({ id, title: String(d.title || ''), content: d.content, folder: cleanFolder(d.folder), src: String(d.src || ''), created: d.created || Date.now(), updated: d.updated || Date.now() }); docMap[d.id] = id; nDocs++; }
       catch (e) { skipped++; }
@@ -3342,6 +3445,8 @@
   });
 
   world.addEventListener('click', (e) => {
+    const wl = e.target.closest('a.wikilink');
+    if (wl) { e.preventDefault(); followWiki(wl.dataset.wl).then((d) => { if (d) openVaultDoc(d.id); }); return; }
     const cardEl = e.target.closest('.card');
     if (!cardEl) return;
     const k = findCard(cardEl.dataset.id);
@@ -3919,7 +4024,7 @@
   }
   function refreshVaultCards() {
     const c = cur();
-    if (c) c.cards.filter((k) => k.type === 'vault').forEach(refreshCard);
+    if (c) c.cards.filter((k) => k.type === 'vault' || (k.type === 'note' && state.editingCardId !== k.id && /\[\[/.test(k.content || ''))).forEach(refreshCard);
   }
 
   /* --- Import : aperçu, dossiers ignorés, documents déjà présents --- */
@@ -4172,37 +4277,136 @@
     });
   }
 
+  /* --- Liens entre documents : [[Titre]] ou [[Titre|texte affiché]] (notation Obsidian) ---
+     Un lien désigne un document par son titre (sans tenir compte des majuscules), ou par le nom de son fichier
+     d'origine sans extension (liens d'un dossier Obsidian importé). « [[Titre#section]] » vise le document. */
+  const WIKI_RE = /\[\[([^\[\]|#]+)(#[^\[\]|]*)?(?:\|([^\[\]]+))?\]\]/g;
+  function resolveWiki(name) {
+    const n = String(name || '').trim().toLowerCase();
+    if (!n) return null;
+    const docs = Object.values(state.vault);
+    const byTitle = docs.find((d) => (d.title || '').trim().toLowerCase() === n);
+    if (byTitle) return byTitle;
+    return docs.find((d) => d.src && d.src.split('/').pop().replace(/\.(md|markdown|txt)$/i, '').toLowerCase() === n) || null;
+  }
+  function wikiTargets(content) {
+    const out = [];
+    String(content || '').replace(WIKI_RE, (m, name) => { out.push(name.trim()); return m; });
+    return out;
+  }
+  function backlinksOf(id) {
+    return vaultDocs().filter((d) => d.id !== id && wikiTargets(d.content).some((n) => { const r = resolveWiki(n); return r && r.id === id; }));
+  }
+  /* Renommage : les liens [[Ancien titre…]] des autres documents suivent le nouveau titre. */
+  async function renameWikiLinks(oldTitle, newTitle, exceptId) {
+    if (!oldTitle || !newTitle || oldTitle.trim().toLowerCase() === newTitle.trim().toLowerCase()) return 0;
+    const esc2 = oldTitle.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('\\[\\[\\s*' + esc2 + '\\s*(#[^\\[\\]|]*)?(\\|[^\\[\\]]+)?\\]\\]', 'gi');
+    let n = 0;
+    for (const d of Object.values(state.vault)) {
+      if (d.id === exceptId || !re.test(d.content)) continue;
+      re.lastIndex = 0;
+      await saveVaultDoc(Object.assign({}, d, { content: d.content.replace(re, (m, sec, label) => '[[' + newTitle.trim() + (sec || '') + (label || '') + ']]'), updated: Date.now() }));
+      n++;
+    }
+    return n;
+  }
+  /* Petite fenêtre (au-dessus de tout) pour choisir un document du coffre. */
+  function pickVaultDoc(query) {
+    return new Promise((resolve) => {
+      const box = document.createElement('div');
+      box.className = 'vault-over';
+      box.innerHTML = '<div class="dlg"><h3>' + esc(t('Lier à un document du coffre')) + '</h3>' +
+        '<input type="search" class="vp-q" placeholder="' + esc(t('Rechercher dans le coffre…')) + '" value="' + esc(query || '') + '">' +
+        '<div class="vault-list vp-list" style="max-height:50vh;margin-top:8px"></div>' +
+        '<div class="btns"><button type="button" data-p="no">' + esc(t('Annuler')) + '</button>' +
+        '<button type="button" data-p="new">+ ' + esc(t('Nouveau document')) + '</button></div></div>';
+      document.body.appendChild(box);
+      const inp = box.querySelector('.vp-q');
+      const done = (d) => { box.remove(); document.removeEventListener('keydown', onKey, true); resolve(d); };
+      const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); } };
+      document.addEventListener('keydown', onKey, true);
+      const render = () => {
+        const q = inp.value.trim().toLowerCase();
+        const docs = vaultDocs().filter((d) => !q || (d.title + ' ' + (d.folder || '')).toLowerCase().includes(q)).slice(0, 200);
+        box.querySelector('.vp-list').innerHTML = docs.length ? docs.map((d) => '<div class="vault-item"><button type="button" class="v-open" data-pick="' + esc(d.id) + '">📄 ' + esc(d.title) +
+          (d.folder ? ' <span class="v-path">' + esc(d.folder) + '</span>' : '') + '</button></div>').join('') : '<div class="vault-empty">' + esc(t('Aucun document ici')) + '</div>';
+      };
+      render();
+      inp.addEventListener('input', render);
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const f = box.querySelector('[data-pick]'); if (f) done(state.vault[f.dataset.pick]); } });
+      setTimeout(() => inp.focus(), 0);
+      box.onclick = async (e) => {
+        e.stopPropagation();
+        if (e.target === box) { done(null); return; }
+        const pk = e.target.closest('[data-pick]');
+        if (pk) { done(state.vault[pk.dataset.pick]); return; }
+        const b = e.target.closest('button[data-p]');
+        if (!b) return;
+        if (b.dataset.p === 'no') done(null);
+        else {
+          const title = inp.value.trim() || t('Nouveau document');
+          const now = Date.now();
+          const d = { id: uid(), title, content: '# ' + title + '\n\n', folder: '', src: '', created: now, updated: now };
+          await saveVaultDoc(d);
+          done(d);
+        }
+      };
+    });
+  }
+  /* Clic sur un lien [[…]] (dans une tuile, ou depuis le plein écran). */
+  async function followWiki(name, from) {
+    const d = resolveWiki(name);
+    if (d) return d;
+    if (!confirm(t('Aucun document « {t} » dans le coffre. Le créer ?', { t: name }))) return null;
+    const now = Date.now();
+    const nd = { id: uid(), title: name.trim(), content: '# ' + name.trim() + '\n\n', folder: from && state.vault[from] ? state.vault[from].folder : '', src: '', created: now, updated: now };
+    await saveVaultDoc(nd);
+    return nd;
+  }
+
   /* --- Lecture en plein écran (et modification) d'un document du coffre --- */
+  const FMT_TOOLS = [['h1', 'H1', 'Titre 1'], ['h2', 'H2', 'Titre 2'], ['h3', 'H3', 'Titre 3'], '|', ['b', '<b>B</b>', 'Gras'], ['i', '<i>I</i>', 'Italique'],
+    ['s', '<s>S</s>', 'Barré'], ['code', '<code>&lt;/&gt;</code>', 'Code'], '|', ['ul', '•', 'Liste à puces'], ['ol', '1.', 'Liste numérotée'], ['task', '☐', 'Case à cocher'],
+    ['quote', '❝', 'Citation'], ['codeblock', '{ }', 'Bloc de code'], ['hr', '―', 'Séparateur'], '|', ['link', '🔗', 'Lien web'], ['wiki', '📄 [[ ]]', 'Lien vers un document du coffre']];
+  const fmtToolsHtml = () => '<div class="vr-tools">' + FMT_TOOLS.map((x) => (x === '|' ? '<span class="sep"></span>'
+    : '<button type="button" data-fmt="' + x[0] + '" title="' + esc(t(x[2])) + '">' + x[1] + '</button>')).join('') + '</div>';
   function openVaultDoc(id, opts) {
     opts = opts || {};
+    const history = opts.history || [];
     const d = state.vault[id];
     if (!d) { snack(t('Ce document n’est plus dans le coffre.'), 'WARNING'); return; }
     hideFloating();
     const m = $('#modal');
     let editing = !!opts.edit;
+    const cleanup = () => { document.removeEventListener('keydown', onKey, true); m.onchange = null; m.onmousedown = null; };
     const finish = () => {
-      document.removeEventListener('keydown', onKey, true);
-      m.onchange = null;
+      cleanup();
       m.hidden = true; m.innerHTML = '';
       if (opts.back) opts.back();
     };
+    const go = (nextId, hist) => { cleanup(); openVaultDoc(nextId, { back: opts.back, history: hist }); };
     const onKey = (e) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || document.querySelector('.vault-over')) return;
       e.preventDefault();
       if (editing) { editing = false; render(); } else finish();
     };
     document.addEventListener('keydown', onKey, true);
     const render = () => {
       const doc = state.vault[id] || d;
+      const prev = history.length ? state.vault[history[history.length - 1]] : null;
+      const back = editing ? [] : backlinksOf(id);
       m.innerHTML = '<div class="vault-reader"><div class="vr-head">' +
+        (prev && !editing ? '<button type="button" data-r="prev" title="' + esc(t('Revenir au document précédent')) + '">← ' + esc(prev.title) + '</button>' : '') +
         (editing ? '<input type="text" class="vr-title" value="' + esc(doc.title) + '" aria-label="' + esc(t('Titre')) + '">' : '<h2>📄 ' + esc(doc.title || t('Sans titre')) + '</h2>') +
         '<span class="vr-acts">' +
         (editing ? '<button type="button" data-r="cancel">' + esc(t('Annuler')) + '</button><button type="button" class="primary" data-r="save">' + esc(t('Enregistrer')) + '</button>'
           : '<button type="button" data-r="edit">' + icon('pencil') + ' ' + esc(t('Modifier')) + '</button><button type="button" data-r="dl" title="' + esc(t('Télécharger (.md)')) + '">' + icon('download') + '</button>' +
             '<button type="button" data-r="close">' + esc(opts.back ? t('Retour au coffre') : t('Fermer')) + '</button>') +
         '</span></div>' +
-        (editing ? '<textarea class="vr-text" spellcheck="true">' + esc(doc.content) + '</textarea>'
-          : '<div class="vr-body md">' + (doc.content.trim() ? renderMd(doc.content) : '<p class="placeholder">' + esc(t('Document vide — clique sur Modifier.')) + '</p>') + '</div>') +
+        (editing ? fmtToolsHtml() + '<textarea class="vr-text" spellcheck="true">' + esc(doc.content) + '</textarea>'
+          : '<div class="vr-body md">' + (doc.content.trim() ? renderMd(doc.content) : '<p class="placeholder">' + esc(t('Document vide — clique sur Modifier.')) + '</p>') + '</div>' +
+            (back.length ? '<div class="vr-back">' + esc(t('Documents qui pointent ici :')) + ' ' + back.map((x) => '<a data-goto="' + esc(x.id) + '">📄 ' + esc(x.title) + '</a>').join('') + '</div>' : '')) +
         '</div>';
       m.hidden = false;
       const ta = m.querySelector('.vr-text');
@@ -4223,19 +4427,37 @@
       try { await saveVaultDoc(Object.assign({}, doc, { content: lines.join('\n'), updated: Date.now() })); }
       catch (err) { snack(errMsg(err), 'ERROR'); }
     };
+    // la barre d'outils ne doit pas faire perdre la sélection du texte
+    m.onmousedown = (e) => { if (e.target.closest('.vr-tools button')) e.preventDefault(); };
     m.onclick = async (e) => {
+      const fb = e.target.closest('.vr-tools button[data-fmt]');
+      if (fb) { const ta = m.querySelector('.vr-text'); if (ta) await applyFmt(ta, fb.dataset.fmt); return; }
+      const wl = e.target.closest('a.wikilink');
+      if (wl) {
+        e.preventDefault();
+        if (editing) return;
+        const target = await followWiki(wl.dataset.wl, id);
+        if (target && target.id !== id) go(target.id, history.concat(id));
+        return;
+      }
+      const gt = e.target.closest('[data-goto]');
+      if (gt) { go(gt.dataset.goto, history.concat(id)); return; }
       const b = e.target.closest('button[data-r]');
       if (!b) return;
       const r = b.dataset.r;
       if (r === 'close') finish();
+      else if (r === 'prev') go(history[history.length - 1], history.slice(0, -1));
       else if (r === 'edit') { editing = true; render(); }
       else if (r === 'cancel') { editing = false; render(); }
       else if (r === 'dl') { const doc = state.vault[id]; saveText(safeFileName(doc.title) + '.md', doc.content).catch((err) => snack(errMsg(err), 'ERROR')); }
       else if (r === 'save') {
         const content = m.querySelector('.vr-text').value;
         const title = m.querySelector('.vr-title').value.trim() || docTitleFrom(content);
+        const oldTitle = state.vault[id].title;
         try {
           await saveVaultDoc(Object.assign({}, state.vault[id], { title, content, updated: Date.now() }));
+          const n = await renameWikiLinks(oldTitle, title, id);
+          if (n) snack(t('Liens mis à jour dans {n} document(s)', { n }), 'SUCCESS');
           editing = false; render(); refreshVaultCards();
         } catch (err) { snack(errMsg(err), 'ERROR'); }
       }

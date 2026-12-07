@@ -258,11 +258,96 @@ async function appFrame(page, title) {
   ok((await cv.locator('.vault-reader h2').innerText()).includes('Onboarding client'), 'clic sur le résultat : document en plein écran');
   await page.keyboard.press('Escape');
   await cv.locator('#search').fill('');
+  // 1.3.0 : barre de mise en forme du mode Modifier
+  const docVal = () => cv.locator('.vault-reader .vr-text').inputValue();
+  const selectText = (txt) => cv.locator('.vault-reader .vr-text').evaluate((ta, txt) => { const i = ta.value.indexOf(txt); ta.focus(); ta.setSelectionRange(i, i + txt.length); }, txt);
+  await vcard.locator('a.vtitle', { hasText: 'Procédure devis' }).click();
+  await cv.locator('.vault-reader button[data-r="edit"]').click();
+  await cv.locator('.vault-reader .vr-text').fill('# Procédure devis\n\nRelire le montant avant envoi.\nUn\nDeux');
+  await selectText('montant'); await cv.locator('.vr-tools button[data-fmt="b"]').click();
+  ok((await docVal()).includes('**montant**'), 'barre : gras sur la sélection');
+  await selectText('Un\nDeux'); await cv.locator('.vr-tools button[data-fmt="ol"]').click();
+  ok((await docVal()).includes('1. Un\n2. Deux'), 'barre : liste numérotée sur plusieurs lignes');
+  await selectText('1. Un\n2. Deux'); await cv.locator('.vr-tools button[data-fmt="task"]').click();
+  ok((await docVal()).includes('- [ ] Un\n- [ ] Deux'), 'barre : liste → cases à cocher');
+  await page.screenshot({ path: path.join(OUT, 'coffre-barre-outils.png') });
+
+  // lien vers un autre document : sélection + 📄 → [[Titre|mot]]
+  await selectText('envoi'); await cv.locator('.vr-tools button[data-fmt="wiki"]').click();
+  await cv.locator('.vault-over .vp-q').waitFor();
+  await page.screenshot({ path: path.join(OUT, 'coffre-choix-lien.png') });
+  await cv.locator('.vault-over .vp-q').fill('onboard');
+  await cv.locator('.vault-over [data-pick]').first().click();
+  ok((await docVal()).includes('[[Onboarding client|envoi]]'), 'lien vers un document : [[Onboarding client|envoi]]');
+  await cv.locator('.vault-reader .vr-text').evaluate((ta) => { ta.value += '\nVoir aussi [[Page inexistante]].'; });
+  await cv.locator('.vault-reader button[data-r="save"]').click();
+  await sleep(1000);
+  ok((await cv.locator('.vr-body a.wikilink:not(.broken)').count()) === 1 && (await cv.locator('.vr-body a.wikilink.broken').count()) === 1, 'lecture : lien valide et lien vers un document absent (barré)');
+  await page.screenshot({ path: path.join(OUT, 'coffre-liens.png') });
+  await cv.locator('.vr-body a.wikilink:not(.broken)').click();
+  await sleep(400);
+  ok((await cv.locator('.vault-reader h2').innerText()).includes('Onboarding client'), 'clic sur le lien : l’autre document s’ouvre');
+  ok((await cv.locator('.vault-reader button[data-r="prev"]').innerText()).includes('Procédure devis'), 'bouton retour vers le document précédent');
+  ok((await cv.locator('.vr-back').innerText()).includes('Procédure devis'), 'documents qui pointent ici : Procédure devis');
+  await page.screenshot({ path: path.join(OUT, 'coffre-retour-liens-entrants.png') });
+  // renommage : le lien suit
+  await cv.locator('.vault-reader button[data-r="edit"]').click();
+  await cv.locator('.vault-reader .vr-title').fill('Accueil client');
+  await cv.locator('.vault-reader button[data-r="save"]').click();
+  await sleep(1200);
+  ok(await page.evaluate(() => Object.keys(STORE).some((k) => k.startsWith('vault_') && /\[\[Accueil client\|envoi\]\]/.test(STORE[k] || ''))), 'renommage : le lien de « Procédure devis » suit le nouveau titre');
+  await cv.locator('.vault-reader button[data-r="prev"]').click();
+  await sleep(300);
+  ok((await cv.locator('.vault-reader h2').innerText()).includes('Procédure devis'), 'retour au document précédent');
+  const before2 = await vaultCount();
+  await cv.locator('.vr-body a.wikilink.broken').click();
+  await sleep(1000);
+  ok((await vaultCount()) === before2 + 1 && (await cv.locator('.vault-reader h2').innerText()).includes('Page inexistante'), 'lien vers un document absent : créé et ouvert après confirmation');
+  await page.keyboard.press('Escape');
+  await sleep(300);
+
+  // tuile Note : barre de mise en forme complète, lien [[…]] cliquable
+  const vbx = await cv.locator('#viewport').boundingBox();
+  await page.mouse.dblclick(vbx.x + vbx.width - 200, vbx.y + vbx.height - 120);
+  await sleep(300);
+  const nta = cv.locator('.card textarea').first();
+  await nta.fill('Voir [[Procédure devis]]\nalpha\nbeta');
+  await nta.evaluate((ta) => { const i = ta.value.indexOf('alpha'); ta.focus(); ta.setSelectionRange(i, ta.value.length); ta.dispatchEvent(new MouseEvent('mouseup', { bubbles: true })); ta.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Shift' })); });
+  await sleep(300);
+  ok(await cv.evaluate(() => !document.querySelector('#fmtbar').hidden && document.querySelectorAll('#fmtbar button').length === 13), 'tuile Note : barre de format avec 13 boutons');
+  await cv.locator('#fmtbar button[data-fmt="ul"]').click();
+  ok((await nta.inputValue()).includes('- alpha\n- beta'), 'tuile Note : liste à puces');
+  await page.screenshot({ path: path.join(OUT, 'note-barre.png') });
+  await cv.locator('#search').click();
+  await sleep(400);
+  const nwl = cv.locator('.card a.wikilink', { hasText: 'Procédure devis' }).first();
+  ok(await nwl.count() === 1, 'tuile Note : [[Procédure devis]] affiché comme un lien');
+  await nwl.click();
+  await sleep(400);
+  ok((await cv.locator('.vault-reader h2').innerText()).includes('Procédure devis'), 'tuile Note : clic sur le lien → document en plein écran');
+  await page.keyboard.press('Escape');
+  await sleep(300);
+  // sauvegarde : le coffre (documents et dossiers) en fait partie
+  await cv.evaluate(() => { document.querySelector('#modal').hidden = true; });
+  await cv.locator('#btnVault').click();
+  await cv.locator('.vault-dlg button[data-v="folder-new"]').click();
+  await cv.locator('.vault-over input[name="n"]').fill('Archives/2026');
+  await cv.locator('.vault-over button[type="submit"]').click();
+  await sleep(500);
+  await cv.locator('.vault-dlg button[data-v="close"]').click();
+  await cv.locator('#btnExportAll').click();
+  await sleep(2500);
+  const bk = await page.evaluate(() => window.LAST_DOWNLOAD);
+  const bkData = JSON.parse(bk.text);
+  const nVault = await vaultCount();
+  ok(bkData.vault && Object.keys(bkData.vault).length === nVault && (bkData.vaultFolders || []).includes('Archives/2026'),
+    'sauvegarde : ' + Object.keys(bkData.vault || {}).length + ' documents du coffre et le dossier vide « Archives/2026 » inclus');
+  global.KB_BACKUP = { text: bk.text, n: nVault, linked: Object.values(bkData.vault).some((d) => /\[\[Accueil client\|envoi\]\]/.test(d.content)) };
   await vcard.hover();
   await vcard.locator('.vrow').first().hover();
   await vcard.locator('.vrow').first().locator('.v-del').click();
   await sleep(400);
-  ok((await vcard.locator('a.vtitle').count()) === 1 && (await vaultCount()) === 4, 'retirer de la tuile ne supprime pas du coffre');
+  ok((await vcard.locator('a.vtitle').count()) === 1 && (await vaultCount()) === 5, 'retirer de la tuile ne supprime pas du coffre');
   // téléchargement du document joint
   await cv.hover('.card-file'); await cv.click('.card-file [data-act="download"]'); await sleep(800);
   ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));
@@ -292,6 +377,25 @@ async function appFrame(page, title) {
   await page.evaluate(() => openMenu('Canvas')); await sleep(4000);
   const cv2 = await appFrame(page, 'Canvas');
   ok((await cv2.evaluate(() => document.querySelector('#canvasTitle').value)) === 'Kibellule CRM tutorial', 'SP en anglais : tutoriel EN ouvert');
+  // restauration de la sauvegarde dans une installation vierge : documents, dossiers, liens et tuiles Coffre
+  {
+    const before = await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).length);
+    await cv2.locator('#fileJson').setInputFiles({ name: 'sauvegarde.json', mimeType: 'application/json', buffer: Buffer.from(global.KB_BACKUP.text) });
+    await sleep(8000);
+    const r = await page.evaluate(() => {
+      const docs = Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).map((k) => JSON.parse(STORE[k]));
+      const meta = JSON.parse(STORE.vaultmeta || '{}');
+      const metas = Object.keys(STORE).filter((k) => k.startsWith('canvas_') && STORE[k]).map((k) => JSON.parse(STORE[k]));
+      const ids = new Set(docs.map((d) => d.id));
+      let tiles = 0, ok = 0;
+      metas.forEach((m) => (m.cardOrder || []).forEach((cid) => { const k = JSON.parse(STORE['card_' + m.id + '_' + cid] || 'null'); if (k && k.type === 'vault') { tiles++; if ((k.docs || []).every((x) => ids.has(x))) ok++; } }));
+      return { n: docs.length, folders: meta.folders || [], linked: docs.some((d) => /\[\[Accueil client\|envoi\]\]/.test(d.content)), tiles, ok };
+    });
+    ok(r.n === before + global.KB_BACKUP.n - 2, 'restauration : documents du coffre récupérés (' + r.n + ', dont les 2 exemples déjà présents : FR et EN dédoublonnés)');
+    ok(r.folders.includes('Archives/2026'), 'restauration : dossier vide récupéré');
+    ok(r.linked, 'restauration : liens [[…]] conservés');
+    ok(r.tiles > 0 && r.tiles === r.ok, 'restauration : ' + r.tiles + ' tuile(s) Coffre pointant vers des documents existants');
+  }
   await sleep(800);
   await page.screenshot({ path: path.join(OUT, 'tuto-en.png') });
   ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));

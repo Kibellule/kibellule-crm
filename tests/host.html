@@ -21,7 +21,7 @@ window.mockIframeApi = iframeApi;
 const mainApi = Object.assign({}, base, {
   getCurrentLanguage(){return LANG},
   registerMenuEntry(c){MENU.push(c)}, registerShortcut(){}, onMessage(h){handler=h},
-  async downloadFile(n,t){DOWNLOADS.push(n)}, async setSecret(){}, async getSecret(){return null}, async deleteSecret(){},
+  async downloadFile(n,t){DOWNLOADS.push(n); window.LAST_DOWNLOAD={name:n,text:t};}, async setSecret(){}, async getSecret(){return null}, async deleteSecret(){},
   async updateTask(){}, onUnload(){},
   showIndexHtmlAsView(){ if(iframe) return; iframe=document.createElement('iframe'); iframe.id='plug';
     const html=window.INDEX.replace('<head>','<head><script>window.PluginAPI=parent.mockIframeApi;<\/script>');
