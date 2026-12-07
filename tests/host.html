@@ -7,7 +7,7 @@ const persist=()=>localStorage.setItem('mockstore',JSON.stringify(store));
 const hooks={};
 let handler=null, iframe=null;
 const base = {
-  cfg:{theme:'dark',platform:'desktop'}, Hooks:{PERSISTED_DATA_CHANGED:'p',LANGUAGE_CHANGE:'l',DATA_CHANGED:'d',TASK_CREATED:'taskCreated'},
+  cfg:{theme:new URLSearchParams(location.search).get('theme')||'dark',platform:'desktop'}, Hooks:{PERSISTED_DATA_CHANGED:'p',LANGUAGE_CHANGE:'l',DATA_CHANGED:'d',TASK_CREATED:'taskCreated'},
   async loadSyncedData(k){return store[k]??null}, async persistDataSynced(v,k){ if(v.length>256*1024) throw new Error('trop gros '+k); store[k]=v; persist(); },
   async listSyncedDataKeys(p){return Object.keys(store).filter(k=>!p||k.startsWith(p))},
   async getAllTags(){return [{id:'t1',title:'Ida ZOLH',icon:'person'}]}, async getAllProjects(){return [{id:'INBOX_PROJECT',title:'Inbox'}]},

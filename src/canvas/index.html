@@ -322,7 +322,7 @@
   .v-allrow { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin: 0 !important; }
   .v-path { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 6px; }
   .vault-bulk { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--hover); }
-  .vault-bulk .vb-n { flex: 1; font-size: 13px; font-weight: 600; }
+  .vault-bulk .vb-n { flex: 1; font-size: 13px; font-weight: 600; white-space: nowrap; }
   .vault-bulk select { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; color: var(--text); }
   .vault-over { position: fixed; inset: 0; z-index: 32; background: rgba(0, 0, 0, .35); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .vault-over .radios { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
@@ -345,7 +345,7 @@
   .vr-head .vr-title { flex: 1; font-size: 16px; font-weight: 600; }
   .vr-acts { display: flex; gap: 6px; flex: none; }
   .vr-body { flex: 1; overflow: auto; padding: 24px max(24px, calc(50% - 420px)); font-size: 15px; line-height: 1.6; }
-  .vr-text { flex: 1; margin: 12px max(16px, calc(50% - 440px)); resize: none; font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  .vr-text { flex: 1; align-self: center; width: min(880px, calc(100% - 32px)); margin: 12px 0; resize: none; font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
 
   /* ---- Modale ---- */
@@ -4079,7 +4079,7 @@
         const v = await new Promise((res) => {
           const box = document.createElement('div');
           box.className = 'vault-over';
-          box.innerHTML = '<form class="dlg"><h3>' + esc(title) + '</h3><input name="n" value="' + esc(value || '') + '" placeholder="' + esc(t('ex. Clients/Procédures')) + '">' +
+          box.innerHTML = '<form class="dlg"><h3>' + esc(title) + '</h3><input type="text" name="n" value="' + esc(value || '') + '" placeholder="' + esc(t('ex. Clients/Procédures')) + '">' +
             '<div class="help">' + esc(t('Utilise « / » pour un sous-dossier.')) + '</div>' +
             '<div class="btns"><button type="button" data-x>' + esc(t('Annuler')) + '</button><button type="submit" class="primary">' + esc(t('Valider')) + '</button></div></form>';
           m.appendChild(box);
@@ -4195,7 +4195,7 @@
     const render = () => {
       const doc = state.vault[id] || d;
       m.innerHTML = '<div class="vault-reader"><div class="vr-head">' +
-        (editing ? '<input class="vr-title" value="' + esc(doc.title) + '" aria-label="' + esc(t('Titre')) + '">' : '<h2>📄 ' + esc(doc.title || t('Sans titre')) + '</h2>') +
+        (editing ? '<input type="text" class="vr-title" value="' + esc(doc.title) + '" aria-label="' + esc(t('Titre')) + '">' : '<h2>📄 ' + esc(doc.title || t('Sans titre')) + '</h2>') +
         '<span class="vr-acts">' +
         (editing ? '<button type="button" data-r="cancel">' + esc(t('Annuler')) + '</button><button type="button" class="primary" data-r="save">' + esc(t('Enregistrer')) + '</button>'
           : '<button type="button" data-r="edit">' + icon('pencil') + ' ' + esc(t('Modifier')) + '</button><button type="button" data-r="dl" title="' + esc(t('Télécharger (.md)')) + '">' + icon('download') + '</button>' +
