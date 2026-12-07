@@ -229,8 +229,12 @@ Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), affiche
 - **Molette** : maintenir le bouton central et bouger la souris déplace la vue. Le clic molette ne colle rien dans le canvas (sous Linux, il collait la dernière sélection) ; dans un champ de texte, il colle normalement.
 
 #### Coffre à MD
-- Bouton **🗄 Coffre** : tous tes documents Markdown, rangés dans le plugin et **synchronisés** sur tous tes appareils (une clé par document, `vault_<id>`).
-- **+ Nouveau**, **Importer des .md** (plusieurs fichiers) ou **Importer un dossier** (tous les `.md`, `.markdown` et `.txt` d'un dossier du PC, en une fois ; les autres fichiers sont ignorés). Recherche dans les titres et le contenu.
+- Bouton **🗄 Coffre** : tous tes documents Markdown, rangés dans le plugin et **synchronisés** sur tous tes appareils (une clé par document, `vault_<id>` ; les dossiers vides dans `vaultmeta`).
+- **Dossiers** (colonne de gauche) : « Tous les documents », « Sans dossier », puis l'arborescence. **+ Dossier** (« / » pour un sous-dossier) ; au survol d'un dossier : renommer, ou supprimer le dossier **avec ses documents** (confirmation).
+- **+ Nouveau**, **Importer des .md** (plusieurs fichiers) ou **Importer un dossier** : dans le dossier affiché. L'import d'un dossier du PC **garde son arborescence** et ignore les autres formats et les dossiers techniques (`node_modules`, dossiers cachés, `vendor`, `dist`, `build`…).
+- **Aperçu avant chaque import** : nombre de documents, de dossiers, taille, fichiers ignorés. **300 documents au plus par import** (le coffre est synchronisé sur chaque appareil : importer un sous-dossier à la fois).
+- **Réimport d'un fichier modifié** : reconnu par son chemin d'origine (ou, pour les documents plus anciens, par son titre). Choix : **remplacer** (par défaut, le document garde sa place dans les tuiles), garder l'ancienne version, ou garder les deux.
+- **Sélection multiple** : cases à cocher, « Tout cocher (liste affichée) », puis **Déplacer vers…** un dossier ou **Supprimer**. Recherche dans les titres et le contenu.
 - Chaque document : lecture **en plein écran** (Échap pour fermer), **Modifier** (titre et texte), **Télécharger (.md)**, supprimer. Les cases à cocher sont cliquables en lecture et enregistrées.
 - **Tuile Coffre** : « Ajouter une tuile Coffre au canvas », puis cocher les documents utiles à ce canvas.
 - La **recherche** de la liste des canvas fouille aussi le coffre ; un clic sur un résultat ouvre le document.
@@ -405,7 +409,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
-| 1.2.0 | **Coffre à MD** (documents Markdown synchronisés, import de fichiers ou d'un dossier, tuile Coffre, lecture et modification en plein écran, recherche) ; corrections : cliquer-glisser une photo la dupliquait (elle déplace maintenant sa tuile), le clic molette collait la sélection dans le canvas (il déplace maintenant la vue) |
+| 1.2.0 | **Coffre à MD** (documents Markdown synchronisés, dossiers, import de fichiers ou d'un dossier avec aperçu et remplacement des fichiers réimportés, sélection multiple, tuile Coffre, lecture et modification en plein écran, recherche) ; corrections : cliquer-glisser une photo la dupliquait (elle déplace maintenant sa tuile), le clic molette collait la sélection dans le canvas (il déplace maintenant la vue) |
 | 1.1.0 | Plafond de **500 Ko par fichier** (demande du mainteneur de SP) : photos recompressées automatiquement (objectif 300 Ko), document trop lourd refusé avec un message, fichiers trop lourds remplacés par une note à l’import d’un `.md` ou d’une sauvegarde ; activation du plugin ajoutée aux étapes d’installation |
 | 1.0.0 | Première version publique. Fusion de CRM Clients 1.7.0 et Canvas Markdown 1.11.1 en **Kibellule CRM** ; parties renommées **CRM** et **Canvas** ; deux entrées de menu et deux raccourcis ; tutoriels FR et EN épinglés créés au premier lancement ; note de bienvenue retirée ; lien CRM ↔ Canvas sans passerelle non officielle ; textes d'aide des tags mis à jour |
 
@@ -431,7 +435,7 @@ Version 1.2.0 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - plafond de 500 Ko : document de 1,2 Mo refusé avec le message, photo PNG de 13 Mo recompressée à environ 240 Ko, sauvegarde contenant des fichiers lourds importée sans dépasser la limite ;
 - photo cliquée-glissée : la tuile se déplace sans copie ni plein écran ; simple clic : plein écran ;
 - clic molette : aucune tuile créée ; Ctrl+V crée toujours une tuile ;
-- coffre : import de fichiers `.md` (un `.png` ignoré), tuile Coffre, plein écran, case cochée enregistrée, modification, recherche, retrait d'une tuile sans suppression du coffre ;
+- coffre : aperçu avant import, import de fichiers `.md` (un `.png` ignoré), réimport d'un fichier modifié (remplacé, sans doublon), import d'un dossier (arborescence gardée, `node_modules`, `.git` et autres formats ignorés), refus au-delà de 300 documents, filtre par dossier, déplacement et suppression de documents cochés, tuile Coffre, plein écran, case cochée enregistrée, modification, recherche, retrait d'une tuile sans suppression du coffre ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
 
 Les tests des versions précédentes de chaque partie restent valables pour leurs fonctions (code repris tel quel).

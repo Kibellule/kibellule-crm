@@ -155,19 +155,77 @@ async function appFrame(page, title) {
   await sleep(500);
   ok((await nCards()) === n0 + 1, 'Ctrl+V crée toujours une tuile');
 
-  // coffre à MD : import de fichiers .md, tuile, plein écran, modification, recherche
+  // coffre à MD : import (avec aperçu), tuile, plein écran, modification, recherche, dossiers, réimport, sélection multiple
+  page.on('dialog', (d) => d.accept());
+  const vaultCount = () => page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).length);
+  const confirmImport = async (choice) => {
+    await cv.locator('.vault-over').waitFor();
+    if (choice) await cv.locator('.vault-over input[name="dup"][value="' + choice + '"]').check();
+    const txt = await cv.locator('.vault-over').innerText();
+    await cv.locator('.vault-over button[data-i="yes"]').click();
+    await sleep(1500);
+    return txt;
+  };
   await cv.locator('#btnVault').click();
   await cv.locator('.vault-dlg').waitFor();
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), cv.locator('.vault-dlg button[data-v="files"]').click()]);
+  let [chooser] = await Promise.all([page.waitForEvent('filechooser'), cv.locator('.vault-dlg button[data-v="files"]').click()]);
   await chooser.setFiles([
     { name: 'procedure-devis.md', mimeType: 'text/markdown', buffer: Buffer.from('# Procédure devis\n\nToujours **relire** le montant.\n\n- [ ] Envoyer') },
     { name: 'checklist-onboarding.md', mimeType: 'text/markdown', buffer: Buffer.from('# Onboarding client\n\nÉtapes du kibellulemot de démarrage.') },
     { name: 'image.png', mimeType: 'image/png', buffer: Buffer.from('x') },
   ]);
-  await sleep(1500);
-  ok((await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).length)) === 4, 'coffre : 2 fichiers .md importés (le .png est ignoré)');
+  const prev1 = await confirmImport();
+  ok(/2 document/.test(prev1) && /1 fichier\(s\) ignoré/.test(prev1), 'aperçu avant import : 2 documents, 1 fichier ignoré');
+  ok((await vaultCount()) === 4, 'coffre : 2 fichiers .md importés (le .png est ignoré)');
   ok((await cv.locator('.vault-item').count()) === 4, 'la fenêtre du coffre liste 4 documents');
   await page.screenshot({ path: path.join(OUT, 'coffre-fenetre.png') });
+
+  // réimport d'un fichier modifié : remplacement proposé (par défaut), pas de doublon
+  [chooser] = await Promise.all([page.waitForEvent('filechooser'), cv.locator('.vault-dlg button[data-v="files"]').click()]);
+  await chooser.setFiles([{ name: 'procedure-devis.md', mimeType: 'text/markdown', buffer: Buffer.from('# Procédure devis\n\nToujours **relire** le montant. Version 2.\n\n- [ ] Envoyer') }]);
+  const prev2 = await confirmImport();
+  ok(/existe/.test(prev2), 'réimport : l’aperçu signale le document déjà présent');
+  ok((await vaultCount()) === 4 && await page.evaluate(() => Object.keys(STORE).some((k) => k.startsWith('vault_') && /Version 2/.test(STORE[k] || ''))), 'réimport : document remplacé, pas de doublon');
+
+  // import d'un dossier : arborescence gardée, dossiers techniques ignorés
+  const fsx = require('fs'), os = require('os');
+  const tmp = fsx.mkdtempSync(path.join(os.tmpdir(), 'kb-vault-'));
+  const mk = (rel, txt) => { const f = path.join(tmp, 'projet', rel); fsx.mkdirSync(path.dirname(f), { recursive: true }); fsx.writeFileSync(f, txt); };
+  mk('notes/idees.md', '# Idées\n\nUne idée.'); mk('docs/guide.md', '# Guide\n\nLe guide.');
+  mk('node_modules/lib/README.md', '# lib'); mk('.git/info.md', '# git'); mk('logo.png', 'x');
+  [chooser] = await Promise.all([page.waitForEvent('filechooser'), cv.locator('.vault-dlg button[data-v="folder"]').click()]);
+  await chooser.setFiles(path.join(tmp, 'projet'));
+  const prev3 = await confirmImport();
+  ok(/2 document/.test(prev3) && /3 fichier\(s\) ignoré/.test(prev3), 'import d’un dossier : 2 documents, node_modules / .git / .png ignorés');
+  const folders = await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).map((k) => JSON.parse(STORE[k]).folder).filter(Boolean).sort());
+  ok(JSON.stringify(folders) === JSON.stringify(['projet/docs', 'projet/notes']), 'arborescence gardée : ' + folders.join(', '));
+  await cv.locator('.vf', { hasText: 'notes' }).click();
+  ok((await cv.locator('.vault-item').count()) === 1, 'clic sur un dossier : seuls ses documents sont listés');
+  await page.screenshot({ path: path.join(OUT, 'coffre-dossiers.png') });
+
+  // limite : plus de 300 documents d'un coup = refusé
+  [chooser] = await Promise.all([page.waitForEvent('filechooser'), cv.locator('.vault-dlg button[data-v="files"]').click()]);
+  await chooser.setFiles(Array.from({ length: 301 }, (_, n) => ({ name: 'n' + n + '.md', mimeType: 'text/markdown', buffer: Buffer.from('# N' + n) })));
+  await cv.locator('.vault-over').waitFor();
+  ok((await cv.locator('.vault-over button[data-i="yes"]').count()) === 0 && /trop/.test(await cv.locator('.vault-over').innerText()), 'plus de 300 documents : import refusé avec un message');
+  await cv.locator('.vault-over button[data-i="no"]').click();
+  ok((await vaultCount()) === 6, 'rien importé après refus');
+
+  // sélection multiple : déplacer puis supprimer
+  await cv.locator('.vf', { hasText: 'projet' }).first().click();
+  await cv.locator('.v-all').check();
+  await cv.locator('.vault-bulk select').selectOption('/');
+  await sleep(800);
+  ok(await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).every((k) => !JSON.parse(STORE[k]).folder)), 'documents cochés déplacés « Sans dossier »');
+  await cv.locator('.vf', { hasText: 'Sans dossier' }).click();
+  await cv.locator('.vault-item', { hasText: 'Idées' }).locator('.v-check').check();
+  await cv.locator('.vault-item', { hasText: 'Guide' }).locator('.v-check').check();
+  await cv.locator('.vault-bulk button[data-v="bulk-del"]').click();
+  await sleep(800);
+  ok((await vaultCount()) === 4, 'suppression de 2 documents cochés');
+  await cv.locator('.vf').first().click();
+
+  // tuile Coffre
   await cv.locator('.vault-dlg button[data-v="tile"]').click();
   await cv.locator('.vault-dlg').waitFor();
   await cv.locator('.vault-item', { hasText: 'Procédure devis' }).locator('.v-check').check();
@@ -204,8 +262,7 @@ async function appFrame(page, title) {
   await vcard.locator('.vrow').first().hover();
   await vcard.locator('.vrow').first().locator('.v-del').click();
   await sleep(400);
-  ok((await vcard.locator('a.vtitle').count()) === 1 && (await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('vault_') && STORE[k]).length)) === 4,
-    'retirer de la tuile ne supprime pas du coffre');
+  ok((await vcard.locator('a.vtitle').count()) === 1 && (await vaultCount()) === 4, 'retirer de la tuile ne supprime pas du coffre');
   // téléchargement du document joint
   await cv.hover('.card-file'); await cv.click('.card-file [data-act="download"]'); await sleep(800);
   ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));
