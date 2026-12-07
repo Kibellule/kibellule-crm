@@ -306,6 +306,28 @@ async function appFrame(page, title) {
   await page.keyboard.press('Escape');
   await sleep(300);
 
+  // bug 1.3.0 : après l'insertion d'un lien, l'affichage sautait à la fin du document
+  await cv.locator('#btnVault').click();
+  await cv.locator('.vault-dlg button[data-v="new"]').click();
+  await cv.locator('.vault-reader .vr-text').waitFor();
+  const long = '# Long document\n\n' + Array.from({ length: 150 }, (_, n) => 'Ligne ' + n + (n === 75 ? ' motcible au milieu' : '')).join('\n');
+  await cv.locator('.vault-reader .vr-text').fill(long);
+  const st0 = await cv.locator('.vault-reader .vr-text').evaluate((ta) => {
+    const i = ta.value.indexOf('motcible'); ta.focus(); ta.setSelectionRange(i, i + 8);
+    ta.scrollTop = (ta.scrollHeight - ta.clientHeight) / 2; return ta.scrollTop;
+  });
+  await cv.locator('.vr-tools button[data-fmt="wiki"]').click();
+  await cv.locator('.vault-over [data-pick]').first().click();
+  await sleep(300);
+  const st1 = await cv.locator('.vault-reader .vr-text').evaluate((ta) => ({ top: ta.scrollTop, max: ta.scrollHeight - ta.clientHeight, caretOk: ta.value.slice(0, ta.selectionStart).endsWith(']]') }));
+  ok(st0 > 0 && Math.abs(st1.top - st0) < 40 && st1.top < st1.max - 40 && st1.caretOk, 'lien inséré : l’affichage reste au même endroit (' + Math.round(st0) + ' → ' + Math.round(st1.top) + ' px), curseur après le lien');
+  await cv.locator('.vault-reader button[data-r="save"]').click();
+  await sleep(800);
+  const st2 = await cv.locator('.vault-reader .vr-body').evaluate((b) => ({ top: b.scrollTop, max: b.scrollHeight - b.clientHeight }));
+  ok(st2.top > st2.max * 0.3 && st2.top < st2.max * 0.7, 'après Enregistrer : la lecture reprend vers le même endroit du document');
+  await page.keyboard.press('Escape');
+  await sleep(300);
+
   // tuile Note : barre de mise en forme complète, lien [[…]] cliquable
   const vbx = await cv.locator('#viewport').boundingBox();
   await page.mouse.dblclick(vbx.x + vbx.width - 200, vbx.y + vbx.height - 120);
@@ -347,7 +369,7 @@ async function appFrame(page, title) {
   await vcard.locator('.vrow').first().hover();
   await vcard.locator('.vrow').first().locator('.v-del').click();
   await sleep(400);
-  ok((await vcard.locator('a.vtitle').count()) === 1 && (await vaultCount()) === 5, 'retirer de la tuile ne supprime pas du coffre');
+  ok((await vcard.locator('a.vtitle').count()) === 1 && (await vaultCount()) === 6, 'retirer de la tuile ne supprime pas du coffre');
   // téléchargement du document joint
   await cv.hover('.card-file'); await cv.click('.card-file [data-act="download"]'); await sleep(800);
   ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));

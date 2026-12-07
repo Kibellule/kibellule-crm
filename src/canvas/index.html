@@ -2170,7 +2170,7 @@
      (lien web, lien vers le coffre) peuvent faire perdre le focus : la note sort alors du mode Modifier, et le
      texte est mis à jour directement dans la tuile. Renvoie vrai si la zone de texte est toujours là. */
   async function applyFmt(ta, f) {
-    const ctx = { ta, s: ta.selectionStart, e: ta.selectionEnd, value: ta.value, cardId: (ta.closest('.card') || {}).dataset ? ta.closest('.card').dataset.id : null };
+    const ctx = { ta, s: ta.selectionStart, e: ta.selectionEnd, value: ta.value, scroll: ta.scrollTop, cardId: (ta.closest('.card') || {}).dataset ? ta.closest('.card').dataset.id : null };
     if (f === 'h1' || f === 'h2' || f === 'h3') toggleHeading(ta, +f[1]);
     else if (f === 'b') toggleWrap(ta, '**');
     else if (f === 'i') toggleWrap(ta, '_');
@@ -2193,9 +2193,13 @@
       if (!ins) { if (ta.isConnected) ta.focus(); return ta.isConnected; }
       const next = ctx.value.slice(0, ctx.s) + ins + ctx.value.slice(ctx.e);
       if (ta.isConnected) {
-        ta.value = next;
-        ta.focus();
+        // on remplace seulement la sélection : réécrire tout le texte renvoyait l'affichage à la fin du document
+        const top = ctx.scroll;
+        ta.focus({ preventScroll: true });
+        if (ta.value === ctx.value) ta.setRangeText(ins, ctx.s, ctx.e, 'end');
+        else ta.value = next;
         ta.setSelectionRange(ctx.s + ins.length, ctx.s + ins.length);
+        ta.scrollTop = top;
       } else if (ctx.cardId) { // la note a quitté le mode Modifier pendant la fenêtre : on met la tuile à jour
         const k = findCard(ctx.cardId);
         if (k && k.type === 'note' && k.content === ctx.value) { k.content = next; refreshCard(k); scheduleSave(); }
@@ -2203,8 +2207,10 @@
       }
     }
     if (!ta.isConnected) return false;
+    const top = ta.scrollTop;
     ta.dispatchEvent(new Event('input'));
-    ta.focus();
+    ta.focus({ preventScroll: true });
+    ta.scrollTop = top;
     return true;
   }
   function togglePrefix(ta, kind) {
@@ -4379,6 +4385,11 @@
     hideFloating();
     const m = $('#modal');
     let editing = !!opts.edit;
+    let pos = 0; // position dans le document (0 = haut, 1 = bas), gardée entre lecture et modification
+    const savePos = () => {
+      const el = m.querySelector('.vr-text') || m.querySelector('.vr-body');
+      if (el && el.scrollHeight > el.clientHeight) pos = el.scrollTop / (el.scrollHeight - el.clientHeight);
+    };
     const cleanup = () => { document.removeEventListener('keydown', onKey, true); m.onchange = null; m.onmousedown = null; };
     const finish = () => {
       cleanup();
@@ -4389,7 +4400,7 @@
     const onKey = (e) => {
       if (e.key !== 'Escape' || document.querySelector('.vault-over')) return;
       e.preventDefault();
-      if (editing) { editing = false; render(); } else finish();
+      if (editing) { savePos(); editing = false; render(); } else finish();
     };
     document.addEventListener('keydown', onKey, true);
     const render = () => {
@@ -4409,8 +4420,10 @@
             (back.length ? '<div class="vr-back">' + esc(t('Documents qui pointent ici :')) + ' ' + back.map((x) => '<a data-goto="' + esc(x.id) + '">📄 ' + esc(x.title) + '</a>').join('') + '</div>' : '')) +
         '</div>';
       m.hidden = false;
+      const el = m.querySelector('.vr-text') || m.querySelector('.vr-body');
+      if (el && pos) el.scrollTop = pos * (el.scrollHeight - el.clientHeight);
       const ta = m.querySelector('.vr-text');
-      if (ta) setTimeout(() => ta.focus(), 0);
+      if (ta) setTimeout(() => { ta.focus({ preventScroll: true }); if (pos) ta.scrollTop = pos * (ta.scrollHeight - ta.clientHeight); }, 0);
     };
     render();
     // cases à cocher du document : cliquables en lecture, comme dans une tuile Note
@@ -4447,8 +4460,8 @@
       const r = b.dataset.r;
       if (r === 'close') finish();
       else if (r === 'prev') go(history[history.length - 1], history.slice(0, -1));
-      else if (r === 'edit') { editing = true; render(); }
-      else if (r === 'cancel') { editing = false; render(); }
+      else if (r === 'edit') { savePos(); editing = true; render(); }
+      else if (r === 'cancel') { savePos(); editing = false; render(); }
       else if (r === 'dl') { const doc = state.vault[id]; saveText(safeFileName(doc.title) + '.md', doc.content).catch((err) => snack(errMsg(err), 'ERROR')); }
       else if (r === 'save') {
         const content = m.querySelector('.vr-text').value;
@@ -4458,7 +4471,7 @@
           await saveVaultDoc(Object.assign({}, state.vault[id], { title, content, updated: Date.now() }));
           const n = await renameWikiLinks(oldTitle, title, id);
           if (n) snack(t('Liens mis à jour dans {n} document(s)', { n }), 'SUCCESS');
-          editing = false; render(); refreshVaultCards();
+          savePos(); editing = false; render(); refreshVaultCards();
         } catch (err) { snack(errMsg(err), 'ERROR'); }
       }
     };
