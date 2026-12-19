@@ -421,6 +421,52 @@ async function appFrame(page, title) {
   await sleep(800);
   await page.screenshot({ path: path.join(OUT, 'tuto-en.png') });
   ok(!errs.length, 'aucune erreur JS ' + errs.join(' | '));
+  // 1.4.0 : paiements partiels des factures (CRM)
+  {
+    const today = new Date().toISOString().slice(0, 10);
+    await page.goto('http://127.0.0.1:8765/host.html?lang=fr');
+    await page.evaluate((today) => {
+      localStorage.clear();
+      const op = { id: 'opT', title: 'Site vitrine', service: '', stage: 'won', wonAt: today, contactId: 'ctT', companyId: '', pricing: 'fixed', amount: 2300,
+        quotes: [], taskIds: [], created: Date.now(),
+        invoices: [{ id: 'inv1', number: 'F-001', date: today, dueDate: today, amount: 1800, status: 'sent' },
+                   { id: 'inv2', number: 'F-000', date: today, dueDate: today, amount: 500, status: 'paid' }] };
+      const ct = { id: 'ctT', firstName: 'Lucie', lastName: 'Moreau', name: 'Lucie Moreau', status: 'active', companyId: '', socials: [], created: Date.now() };
+      localStorage.setItem('mockstore', JSON.stringify({ op_opT: JSON.stringify(op), ct_ctT: JSON.stringify(ct), settings: JSON.stringify({ lastBackupAt: Date.now() }) }));
+    }, today);
+    await page.goto('http://127.0.0.1:8765/host.html?lang=fr');
+    await page.evaluate(([i, p]) => { window.INDEX = i; boot(p); }, [INDEX, PJS]);
+    await page.evaluate(() => openMenu('CRM'));
+    await sleep(3000);
+    const crm3 = await appFrame(page, 'CRM');
+    const num = (s) => String(s).replace(/[\s\u202f\u00a0]/g, '');
+    const kpi = async () => num(await crm3.locator('.kpi', { hasText: 'Factures à encaisser' }).innerText());
+    ok((await kpi()).includes('1800'), 'tableau de bord : 1 800 à encaisser (l’ancienne facture « Payée » est reprise comme réglée)');
+    await crm3.locator('[data-nav="pipe"]').click(); await sleep(500);
+    await crm3.locator('.opp', { hasText: 'Site vitrine' }).click(); await sleep(800);
+    const inv = () => crm3.locator('.doc', { hasText: 'F-001' }).first();
+    const docOf = (n) => crm3.locator('.doc').filter({ has: crm3.locator('input[value="' + n + '"]') }).first();
+    ok((await docOf('F-000').locator('.inv-state').innerText()).includes('Payée'), 'facture « Payée » d’une version précédente : un règlement du montant total');
+    ok((await docOf('F-001').locator('.inv-state').innerText()).includes('Envoyée'), 'facture sans règlement : Envoyée');
+    await docOf('F-001').locator('[data-act="pay-add"]').click(); await sleep(400);
+    const amt = docOf('F-001').locator('.pay input[data-pay$=":amount"]').first();
+    await amt.fill('600'); await amt.press('Tab'); await sleep(600);
+    ok((await docOf('F-001').locator('.inv-state').innerText()).includes('Partiellement payée'), 'acompte de 600 : Partiellement payée');
+    ok(/Réglé:600.*restedû:1200/.test(num(await docOf('F-001').locator('.pay-foot').innerText())), 'affiché : réglé 600, reste dû 1 200');
+    await page.screenshot({ path: path.join(OUT, 'crm-paiement-partiel.png') });
+    await crm3.locator('[data-nav="dash"]').click(); await sleep(600);
+    ok((await kpi()).includes('1200'), 'tableau de bord : 1 200 à encaisser après l’acompte');
+    await crm3.locator('[data-nav="pipe"]').click(); await sleep(400);
+    await crm3.locator('.opp', { hasText: 'Site vitrine' }).click(); await sleep(600);
+    await docOf('F-001').locator('[data-act="pay-all"]').click(); await sleep(600);
+    ok((await docOf('F-001').locator('.inv-state').innerText()).includes('Payée') && (await docOf('F-001').locator('.pay').count()) === 2, '« Tout payé » : règlement du solde ajouté, facture Payée');
+    const stored = await page.evaluate(() => JSON.parse(STORE.op_opT).invoices.map((i) => i.status + ':' + (i.payments || []).map((p) => p.amount).join('+')));
+    ok(JSON.stringify(stored) === JSON.stringify(['paid:600+1200', 'paid:500']), 'enregistré : ' + stored.join(' | '));
+    await docOf('F-001').locator('.pay [data-act="pay-del"]').last().click(); await sleep(600);
+    ok((await docOf('F-001').locator('.inv-state').innerText()).includes('Partiellement payée'), 'suppression d’un règlement : de nouveau Partiellement payée');
+    await crm3.locator('[data-nav="dash"]').click(); await sleep(600);
+    ok((await kpi()).includes('1200'), 'tableau de bord recalculé : 1 200 à encaisser');
+  }
   console.log(fails ? fails + ' échec(s)' : 'TOUT OK');
   await b.close();
   server.close();

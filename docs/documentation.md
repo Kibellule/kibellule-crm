@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.3.0
+- **Version actuelle** : 1.4.0
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -53,7 +53,7 @@ Contenu du ZIP :
 - **Choix de la partie affichée** : les entrées de menu CRM et Canvas appellent `showIndexHtmlAsView()` après avoir noté la vue demandée. Si l'interface est déjà affichée, SP ne la recharge pas (même route : vérifié dans `plugin-index.component.ts`). La page d'accueil interroge donc `plugin.js` (message `takePendingView`) toutes les 0,4 s tant qu'elle est visible. La dernière vue est mémorisée sur l'appareil.
 - **CRM ↔ Canvas** : la passerelle non officielle `window.__spPluginBridge` n'existe plus. Les deux parties partagent maintenant les mêmes données : `plugin.js` lit et crée les canvas (`canvasList`, `canvasCreate`), et la page d'accueil bascule sur Canvas pour ouvrir le canvas demandé.
 - Les clés de stockage des deux parties ne se chevauchent pas (CRM : `settings`, `projectTags`, `co_`, `ct_`, `op_`, `ix_` ; Canvas : `index`, `canvas_`, `card_`, `asset_`, `vault_`).
-- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.3.0 fait environ 645 Ko, images des tutoriels comprises.
+- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.4.0 fait environ 650 Ko, images des tutoriels comprises.
 
 ---
 
@@ -164,8 +164,9 @@ Boutons d'email, de téléphone et de site : ouvrent le lien (`mailto:`, `tel:`,
 
 #### Devis et factures (Indy)
 - Lignes saisies à la main : n°, date, (échéance pour les factures), montant, statut, lien vers Indy.
-- Statuts devis : Brouillon, Envoyé, Accepté, Refusé. Factures : Envoyée, Payée ; **En retard** est affiché automatiquement si l'échéance est passée.
-- Totaux : facturé, encaissé, à encaisser, reste à facturer (montant prévu − facturé).
+- Statuts devis : Brouillon, Envoyé, Accepté, Refusé (au choix).
+- **Factures : règlements** (acomptes, paiements en plusieurs fois) : chaque facture a sa liste de règlements (date, montant), avec **+ Règlement** et **Tout payé** (ajoute le solde restant, daté du jour). Le statut est **calculé** : Envoyée (aucun règlement), **Partiellement payée**, Payée (solde nul). **En retard** s'affiche si l'échéance est passée et qu'il reste un solde. Les factures « Payées » des versions précédentes sont reprises comme un règlement du montant total.
+- Totaux : facturé, encaissé (somme des règlements), à encaisser (**reste dû réel**), reste à facturer (montant prévu − facturé). Le tableau de bord « Factures à encaisser » additionne les restes dus.
 
 #### Tâches et tags dans Super Productivity
 - Toute tâche créée depuis le CRM est une **vraie tâche SP** : avec le **tag du client**, dans le **projet de l'opportunité** s'il existe, sinon dans la **Boîte de réception** (`INBOX_PROJECT`, toujours indiqué explicitement : sans projet, SP mettrait la tâche dans le contexte affiché).
@@ -413,6 +414,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.4.0 | **Paiements partiels** des factures (CRM) : règlements par facture (date, montant), « + Règlement » et « Tout payé », statut calculé Envoyée / Partiellement payée / Payée, reste dû réel au tableau de bord et dans l’opportunité ; reprise automatique des factures « Payées » ; suggestion d’un utilisateur sur GitHub |
 | 1.3.0 | **Barre de mise en forme Markdown** (coffre et tuiles Note) ; **liens entre documents** `[[…]]` (choix du document, navigation avec retour, liens absents barrés et création, documents qui pointent ici, mise à jour au renommage, liens Obsidian) ; restauration d’une sauvegarde sans doublon des documents identiques |
 | 1.2.0 | **Coffre à MD** (documents Markdown synchronisés, dossiers, import de fichiers ou d'un dossier avec aperçu et remplacement des fichiers réimportés, sélection multiple, tuile Coffre, lecture et modification en plein écran, recherche) ; corrections : cliquer-glisser une photo la dupliquait (elle déplace maintenant sa tuile), le clic molette collait la sélection dans le canvas (il déplace maintenant la vue) |
 | 1.1.0 | Plafond de **500 Ko par fichier** (demande du mainteneur de SP) : photos recompressées automatiquement (objectif 300 Ko), document trop lourd refusé avec un message, fichiers trop lourds remplacés par une note à l’import d’un `.md` ou d’une sauvegarde ; activation du plugin ajoutée aux étapes d’installation |
@@ -432,7 +434,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.3.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.4.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
 - tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 26 tuiles enregistrées (dont une tuile Coffre par tutoriel) ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
@@ -443,6 +445,7 @@ Version 1.3.0 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - coffre : aperçu avant import, import de fichiers `.md` (un `.png` ignoré), réimport d'un fichier modifié (remplacé, sans doublon), import d'un dossier (arborescence gardée, `node_modules`, `.git` et autres formats ignorés), refus au-delà de 300 documents, filtre par dossier, déplacement et suppression de documents cochés, tuile Coffre, plein écran, case cochée enregistrée, modification, recherche, retrait d'une tuile sans suppression du coffre ;
 - barre de mise en forme (gras, liste numérotée, cases à cocher) ; lien `[[Titre|mot]]` créé depuis la sélection ; lien valide et lien barré ; navigation, retour et documents qui pointent ici ; renommage suivi par les liens ; création d'un document depuis un lien absent ; barre complète et lien cliquable dans une tuile Note ;
 - sauvegarde puis restauration dans une installation vierge : documents, dossier vide, liens et tuiles Coffre récupérés, documents d'exemple non dupliqués ;
+- paiements partiels : ancienne facture « Payée » reprise comme réglée, acompte de 600 sur 1 800 (Partiellement payée, reste dû 1 200), tableau de bord recalculé, « Tout payé », suppression d'un règlement ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
 
 Les tests des versions précédentes de chaque partie restent valables pour leurs fonctions (code repris tel quel).
