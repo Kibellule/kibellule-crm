@@ -11,6 +11,8 @@ Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0
 
 ![Canvas](docs/images/Canva.jpg)
 
+![Dessin sur le canvas : flèches, cadres et texte entre les tuiles](docs/images/canvas-dessin.jpg)
+
 **Dernière version : [1.5.0](https://github.com/Kibellule/kibellule-crm/releases/latest)** — dessin sur le canvas (flèches, cadres, formes, texte), outil de sélection pour déplacer tuiles et dessins ensemble, tonalité claire ou sombre du fond, dernier dossier kDrive retenu.
 
 
