@@ -113,21 +113,81 @@
   .side-foot button { flex: 1; font-size: 12px; justify-content: center; }
 
   /* ---- Zone principale ---- */
-  #main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-  #toolbar {
-    display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border);
-    background: var(--panel); flex-wrap: wrap; position: relative;
+  #main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+  /* Barre du haut (1.6.0) : trois groupes flottants en verre dépoli, noms visibles, grandes cibles */
+  #toolbar { position: absolute; top: 0; left: 0; right: 0; z-index: 25; display: flex; align-items: center; gap: 10px; padding: 10px 12px; pointer-events: none; overflow: hidden; }
+  .tb-grp, #drawBar .db-col, #drawBar .db-style {
+    display: flex; align-items: center; gap: 2px; padding: 5px; pointer-events: auto;
+    background: color-mix(in srgb, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .06);
   }
-  /* Libellés masqués quand la place manque : il reste les icônes (le nom complet est dans l'infobulle) */
-  #toolbar.tight .bl { display: none; }
-  #toolbar.tight button { padding-left: 7px; padding-right: 7px; }
-  #toolbar.tight #btnLink #linkLbl { max-width: 130px; }
-  #toolbar.tighter #btnLink #linkLbl { display: none; }
-  #toolbar.tighter #canvasTitle { width: 150px; }
-  #canvasTitle { width: 200px; max-width: 100%; font-weight: 600; }
-  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
-  #zoomLbl { min-width: 44px; text-align: center; font-size: 12px; color: var(--muted); }
-  #status { position: fixed; right: 10px; bottom: 8px; z-index: 5; font-size: 11px; color: var(--muted); pointer-events: none; background: var(--panel); padding: 0 4px; border-radius: 4px; }
+  .tb-left { flex: 0 1 auto; min-width: 0; }
+  .tb-mid { flex: none; }
+  .tb-right { flex: 1 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+  .tb-b { height: 38px; padding: 0 12px; gap: 7px; border: none; border-radius: 10px; font-size: 14px; transition: background-color .15s, transform .1s ease-out, box-shadow .15s; }
+  .tb-b.ic { width: 38px; padding: 0; justify-content: center; }
+  .tb-b:active:not(:disabled) { transform: scale(.96); }
+  .tb-b svg.i { width: 20px; height: 20px; stroke-width: 1.8; }
+  .tb-b .chev svg.i { width: 14px; height: 14px; opacity: .7; margin-left: -2px; }
+  .tb-b > span[data-icon] { display: inline-flex; }
+  .tb-primary { background: var(--accent); color: var(--accent-text); font-weight: 600; padding: 0 12px 0 10px; }
+  .tb-primary:hover:not(:disabled), .tb-primary.on { background: var(--accent); filter: brightness(1.07); }
+  .tb-primary.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent); }
+  .tb-b.on:not(.tb-primary) { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+  .tb-sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; flex: none; }
+  #canvasTitle { flex: 0 1 260px; width: 260px; min-width: 90px; border: none; background: none; font-weight: 650; font-size: 15px; letter-spacing: -.01em; padding: 6px 8px; border-radius: 8px; }
+  #canvasTitle:hover, #canvasTitle:focus { background: var(--hover); outline: none; }
+  #status { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  /* fenêtre étroite : « Ajouter » garde son nom, les autres passent en bulle d'aide */
+  #toolbar.tight .bl:not(.keep) { display: none; }
+  #toolbar.tight #btnDraw, #toolbar.tight #btnVault { width: 38px; padding: 0; justify-content: center; }
+  #toolbar.tight #btnCanvas { padding: 0 8px; }
+  #toolbar.tight #status { display: none; }
+  #toolbar.tighter #canvasTitle { flex-basis: 120px; width: 120px; }
+  #toolbar.tighter .tb-left .tb-sep { display: none; }
+  #zoomBox { position: absolute; right: 14px; bottom: 14px; z-index: 25; }
+  #zoomLbl { min-width: 48px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text); }
+  #legacyBtns { display: none; }
+  /* Menus : ancrés à leur bouton, ils s'ouvrent depuis lui */
+  .tb-menu { position: absolute; z-index: 40; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 14px 44px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .12);
+    padding: 10px; opacity: 0; transform: scale(.94); visibility: hidden; max-height: calc(100% - 80px); overflow: auto;
+    transition: opacity .16s ease-out, transform .22s cubic-bezier(.2, .9, .3, 1), visibility 0s linear .22s; }
+  .tb-menu.open { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+  .tb-menu h4 { margin: 4px 8px 8px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  #addMenu { width: 470px; max-width: calc(100% - 16px); }
+  .add-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .add-tiles button { display: flex; gap: 11px; align-items: flex-start; text-align: left; white-space: normal; padding: 10px; border: none; border-radius: 12px; transition: background-color .12s, transform .1s; }
+  .add-tiles button:active { transform: scale(.98); }
+  .add-tiles .sq { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff; }
+  .add-tiles .sq svg.i { width: 20px; height: 20px; stroke-width: 1.9; }
+  .add-tiles .tx b { display: block; font-size: 14px; font-weight: 600; }
+  .add-tiles .tx small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  .add-hint { margin: 10px 6px 2px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
+  @media (max-width: 560px) { .add-tiles { grid-template-columns: 1fr; } }
+  #cvMenu { width: 330px; max-width: calc(100% - 16px); }
+  .cm-bgs { display: flex; gap: 6px; flex-wrap: wrap; padding: 2px 8px 8px; }
+  .cm-bg { width: 40px; height: 30px; border-radius: 8px; border: 2px solid transparent; padding: 0; box-shadow: 0 0 0 1px var(--border); }
+  .cm-bg.sel { border-color: var(--accent); box-shadow: none; }
+  .cm-seg { display: flex; margin: 0 8px 6px; background: var(--hover); border-radius: 9px; padding: 3px; }
+  .cm-seg button { flex: 1; justify-content: center; border: none; padding: 5px 0; border-radius: 7px; font-size: 13px; }
+  .cm-seg button.sel { background: var(--panel); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); font-weight: 600; }
+  .cm-row { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 10px; border: none; border-radius: 10px; text-align: left; white-space: normal; }
+  .cm-row svg.i { width: 19px; height: 19px; stroke-width: 1.8; }
+  .cm-row .cm-txt { flex: 1; min-width: 0; }
+  .cm-row .cm-txt small { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cm-row.danger { color: var(--warn); }
+  .cm-sep { height: 1px; background: var(--border); margin: 6px 4px; }
+  .cm-switch { width: 38px; height: 22px; border-radius: 11px; background: var(--border); position: relative; flex: none; transition: background-color .2s; }
+  .cm-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .25s cubic-bezier(.3, 1.3, .5, 1); }
+  .cm-switch.on { background: #34c759; }
+  .cm-switch.on::after { transform: translateX(16px); }
+  /* Bulle d'aide : nom + raccourci */
+  #tbTip { position: fixed; z-index: 90; pointer-events: none; background: rgba(20, 22, 26, .94); color: #fff; font-size: 12px; padding: 5px 8px; border-radius: 7px; white-space: nowrap;
+    opacity: 0; transform: translateY(-2px); transition: opacity .12s, transform .12s; left: -999px; top: -999px; }
+  #tbTip.show { opacity: 1; transform: none; }
+  #tbTip kbd { font: 11px ui-monospace, monospace; background: rgba(255, 255, 255, .18); padding: 1px 5px; border-radius: 4px; margin-left: 6px; }
+  @media (prefers-reduced-motion: reduce) { .tb-menu, #tbTip, .tb-b, #drawBar, #drawBar .db-style { transition-duration: .01s !important; transform: none !important; animation: none !important; } }
+  @media (prefers-reduced-transparency: reduce) { .tb-grp, #drawBar .db-col, #drawBar .db-style { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   #btnSide { display: none; }
 
   #viewport {
@@ -321,22 +381,36 @@
   #viewport.dtool-on { cursor: crosshair; }
   #viewport[data-dtool="select"] { cursor: default; } #viewport[data-dtool="text"] { cursor: text; } #viewport[data-dtool="eraser"] { cursor: cell; }
   #viewport.dtool-on .card { cursor: inherit; }
-  #drawBar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 70; width: max-content; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center;
-    max-width: calc(100% - 20px); background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 4px 6px; cursor: default; }
+  #drawBar { position: absolute; left: 12px; top: 70px; z-index: 70; display: flex; gap: 8px; align-items: flex-start; cursor: default; pointer-events: none; /* seuls les panneaux captent les clics */ animation: dbIn .26s cubic-bezier(.2, .9, .3, 1); }
+  @keyframes dbIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
   #drawBar[hidden] { display: none; }
-  #drawBar .db-tools { display: flex; gap: 1px; }
-  #drawBar .db-tools button, #drawBar .db-close, #drawBar .db-order { border: none; background: none; width: 34px; height: 32px; justify-content: center; padding: 0; border-radius: 7px; color: var(--text); }
+  #drawBar .db-col { flex-direction: column; }
+  #drawBar .db-tools { display: flex; flex-direction: column; gap: 2px; }
+  #drawBar .db-tools button { border: none; width: 42px; height: 42px; justify-content: center; padding: 0; border-radius: 10px; color: var(--text); transition: background-color .12s, transform .1s; }
+  #drawBar .db-tools button:active { transform: scale(.94); }
+  #drawBar .db-tools button svg { width: 20px; height: 20px; }
   #drawBar .db-tools button.on { background: var(--accent); color: var(--accent-text); }
-  #drawBar .db-sep { width: 1px; height: 22px; background: var(--border); margin: 0 3px; }
-  #drawBar .db-sw { display: flex; gap: 4px; align-items: center; }
-  #drawBar .db-sw button { width: 22px; height: 22px; padding: 0; border-radius: 6px; border: 2px solid transparent; background: var(--sw); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15), 0 0 0 1px var(--border); }
+  #drawBar .db-hsep { width: 26px; height: 1px; background: var(--border); margin: 4px 0; }
+  #drawBar .db-done { border: none; width: 42px; height: 32px; justify-content: center; padding: 0; border-radius: 9px; font-size: 10.5px; font-weight: 650; background: var(--hover); }
+  #drawBar .db-style { flex-direction: column; align-items: stretch; gap: 0; padding: 12px; width: 210px; opacity: 0; visibility: hidden; transform: translateX(-6px);
+    transition: opacity .15s, transform .22s cubic-bezier(.2, .9, .3, 1), visibility 0s linear .22s; }
+  #drawBar .db-style.open { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  #drawBar .db-style h5 { margin: 0 0 7px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  #drawBar .db-sw { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  #drawBar .db-sw button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--panel); background: var(--sw); box-shadow: 0 0 0 1px var(--border); transition: transform .1s; }
+  #drawBar .db-sw button:active { transform: scale(.9); }
   #drawBar .db-sw button.none { background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 10px 10px; }
-  #drawBar .db-sw button.on { border-color: var(--accent); }
-  #drawBar .db-custom { width: 22px; height: 22px; border-radius: 6px; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); position: relative; cursor: pointer; }
+  #drawBar .db-sw button.on { box-shadow: 0 0 0 2px var(--accent); }
+  #drawBar .db-custom { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); position: relative; cursor: pointer; box-shadow: 0 0 0 1px var(--border); }
   #drawBar .db-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border: none; padding: 0; }
-  #drawBar .db-widths button { width: 34px; height: 24px; background: var(--hover); display: inline-flex; align-items: center; justify-content: center; box-shadow: none; }
-  #drawBar .db-widths button span { display: block; width: 18px; background: var(--text); border-radius: 3px; }
-  #btnDraw.on { background: var(--accent); color: var(--accent-text); }
+  #drawBar .db-widths { display: flex; gap: 6px; margin-bottom: 12px; }
+  #drawBar .db-widths button { flex: 1; height: 30px; border-radius: 8px; justify-content: center; }
+  #drawBar .db-widths button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  #drawBar .db-widths button span { display: block; width: 22px; background: var(--text); border-radius: 3px; }
+  #drawBar .db-order { display: flex; gap: 6px; }
+  #drawBar .db-order button { flex: 1; justify-content: center; gap: 6px; height: 32px; border-radius: 8px; font-size: 12.5px; }
+  #drawBar .db-order svg { width: 16px; height: 16px; }
+  #btnDraw.on { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
   .bg-tone { display: flex; gap: 4px; align-items: center; padding: 8px 4px 2px; border-top: 1px solid var(--border); margin-top: 6px; flex-wrap: wrap; }
   .bg-tone span { font-size: 12px; color: var(--muted); margin-right: 4px; }
   .bg-tone button { padding: 3px 9px; font-size: 12px; }
@@ -479,35 +553,53 @@
 
   <main id="main">
     <div id="toolbar">
-      <button id="btnSide" class="icon" title="Afficher/masquer la liste">☰</button>
-      <input id="canvasTitle" type="text" aria-label="Titre du canvas">
-      <button id="btnUndo" class="icon" title="Annuler (Ctrl+Z)" disabled data-icon="undo"></button>
-      <button id="btnRedo" class="icon" title="Refaire (Ctrl+Maj+Z)" disabled data-icon="redo"></button>
-      <span class="sep"></span>
-      <button data-add="note" title="Ajouter une note Markdown">📝<span class="bl"> Note</span></button>
-      <button data-add="list" title="Ajouter une liste à cocher">☑️<span class="bl"> Liste</span></button>
-      <button data-add="link" title="Ajouter une adresse web">🔗<span class="bl"> Lien</span></button>
-      <button data-add="image" title="Ajouter une ou plusieurs photos">🖼<span class="bl"> Photo</span></button>
-      <button data-add="file" title="Joindre un document">📎<span class="bl"> Document</span></button>
-      <button data-add="kdrive" title="Ajouter des photos ou documents depuis kDrive (lus directement depuis kDrive)">☁️<span class="bl"> kDrive</span></button>
-      <button id="btnDraw" title="Dessiner sur le canvas : flèches, cadres, formes, texte, et sélection de tuiles et dessins ensemble">✏️<span class="bl"> Dessin</span></button>
-      <button id="btnVault" title="Coffre à MD : tous tes documents Markdown, sur tous tes appareils">🗄<span class="bl"> Coffre</span></button>
-      <span class="sep"></span>
-      <button id="btnBg" title="Fond du canvas">🏞<span class="bl"> Fond</span></button>
-      <button id="btnLink" title="Lier ce canvas à un client ou à un projet Super Productivity"><span data-icon="link"></span><span id="linkLbl"> Lier</span></button>
-      <button id="btnSnap" class="icon" title="Magnétisme : aligner les tuiles sur la grille" data-icon="magnet"></button>
-      <button id="btnZoomOut" class="icon" title="Zoom arrière">−</button>
-      <span id="zoomLbl">100%</span>
-      <button id="btnZoomIn" class="icon" title="Zoom avant">+</button>
-      <button id="btnFit" title="Tout afficher">⤢<span class="bl"> Ajuster</span></button>
-      <span class="sep"></span>
-      <button id="btnExport" title="Exporter ce canvas">⇩<span class="bl"> Exporter</span> <span data-icon="chevron"></span></button>
-      <button id="btnDeleteCanvas" class="warn" title="Supprimer ce canvas">🗑<span class="bl"> Supprimer</span></button>
-      <span id="status"></span>
+      <div class="tb-grp tb-left">
+        <button id="btnSide" class="tb-b ic" title="Afficher ou masquer la liste des canvas" data-icon="sidebar"></button>
+        <input id="canvasTitle" type="text" aria-label="Titre du canvas">
+        <span class="tb-sep"></span>
+        <button id="btnUndo" class="tb-b ic" title="Annuler la dernière action" data-kbd="Ctrl+Z" disabled data-icon="undo"></button>
+        <button id="btnRedo" class="tb-b ic" title="Refaire" data-kbd="Ctrl+Maj+Z" disabled data-icon="redo"></button>
+      </div>
+      <div class="tb-grp tb-mid">
+        <button id="btnAdd" class="tb-b tb-primary" title="Ajouter une tuile : note, liste, lien, photo, document, kDrive" data-kbd="N" aria-haspopup="true" aria-expanded="false"><span data-icon="plus"></span><span class="bl keep">Ajouter</span><span class="chev" data-icon="chevron"></span></button>
+        <button id="btnDraw" class="tb-b" title="Dessiner : flèches, cadres, formes, texte, et sélection de tuiles et dessins ensemble" data-kbd="Maj+D"><span data-icon="draw"></span><span class="bl">Dessiner</span></button>
+        <button id="btnVault" class="tb-b" title="Coffre à MD : tous tes documents Markdown, sur tous tes appareils" data-kbd="K"><span data-icon="vault"></span><span class="bl">Coffre</span></button>
+      </div>
+      <div class="tb-right">
+        <span id="status"></span>
+        <div class="tb-grp"><button id="btnCanvas" class="tb-b" title="Fond, lien vers un client, magnétisme, export, suppression" aria-haspopup="true" aria-expanded="false"><span data-icon="canvasMenu"></span><span class="bl">Canvas</span><span class="chev" data-icon="chevron"></span></button></div>
+      </div>
+      <div id="legacyBtns" hidden>
+        <button id="btnBg" title="Fond du canvas">🏞<span class="bl"> Fond</span></button>
+        <button id="btnLink" title="Lier ce canvas à un client ou à un projet Super Productivity"><span data-icon="link"></span><span id="linkLbl"> Lier</span></button>
+        <button id="btnSnap" class="icon" title="Magnétisme : aligner les tuiles sur la grille" data-icon="magnet"></button>
+        <button id="btnExport" title="Exporter ce canvas">⇩<span class="bl"> Exporter</span> <span data-icon="chevron"></span></button>
+        <button id="btnDeleteCanvas" class="warn" title="Supprimer ce canvas">🗑<span class="bl"> Supprimer</span></button>
+      </div>
     </div>
     <div id="viewport">
       <div id="world"></div>
       <div id="empty" hidden>Canvas vide.<br>Double-clique pour créer une note, ou glisse-dépose / colle des photos, documents et liens.</div>
+    </div>
+    <div id="addMenu" class="tb-menu" role="menu">
+      <h4>Ajouter au canvas</h4>
+      <div class="add-tiles">
+        <button type="button" data-add="note"><span class="sq" style="background:#e8a317"><span data-icon="note"></span></span><span class="tx"><b>Note</b><small>Texte libre : titres, listes, liens (Markdown)</small></span></button>
+        <button type="button" data-add="list"><span class="sq" style="background:#2f9e44"><span data-icon="checklist"></span></span><span class="tx"><b>Liste</b><small>Cases à cocher, à réordonner</small></span></button>
+        <button type="button" data-add="link"><span class="sq" style="background:#1c7ed6"><span data-icon="link"></span></span><span class="tx"><b>Lien</b><small>Adresse web, avec aperçu du site</small></span></button>
+        <button type="button" data-add="image"><span class="sq" style="background:#d6336c"><span data-icon="image"></span></span><span class="tx"><b>Photo</b><small>Depuis l’ordinateur, à glisser ou coller aussi</small></span></button>
+        <button type="button" data-add="file"><span class="sq" style="background:#7048e8"><span data-icon="clip"></span></span><span class="tx"><b>Document</b><small>PDF, devis, fichier joint (500 Ko au plus)</small></span></button>
+        <button type="button" data-add="kdrive"><span class="sq" style="background:#0a8ff0"><span data-icon="cloud"></span></span><span class="tx"><b>kDrive</b><small>Photo ou document lu depuis kDrive</small></span></button>
+      </div>
+      <div class="add-hint">Astuce : double-clic sur le fond pour une note ; glisse-dépose ou colle (Ctrl+V) photos et liens.</div>
+    </div>
+    <div id="cvMenu" class="tb-menu" role="menu"></div>
+    <div id="zoomBox" class="tb-grp">
+      <button id="btnZoomOut" class="tb-b ic" title="Zoom arrière" data-kbd="Ctrl+molette" data-icon="minus"></button>
+      <span id="zoomLbl">100%</span>
+      <button id="btnZoomIn" class="tb-b ic" title="Zoom avant" data-kbd="Ctrl+molette" data-icon="plus"></button>
+      <span class="tb-sep"></span>
+      <button id="btnFit" class="tb-b ic" title="Tout afficher" data-kbd="F" data-icon="fit"></button>
     </div>
   </main>
 </div>
@@ -898,6 +990,59 @@
     "Premier plan : au-dessus des tuiles et des autres dessins (])": "Bring to front: above tiles and other drawings (])",
     "Arrière-plan : sous les tuiles et les autres dessins ([)": "Send to back: under tiles and other drawings ([)",
   });
+  Object.assign(EN, {
+    "Terminer le dessin": "Finish drawing",
+    "Terminé": "Done",
+    "Épaisseur": "Stroke width",
+    "Position": "Position",
+    "Premier plan : au-dessus des tuiles et des autres dessins": "Bring to front: above tiles and other drawings",
+    "Devant": "Front",
+    "Arrière-plan : sous les tuiles et les autres dessins": "Send to back: under tiles and other drawings",
+    "Derrière": "Back",
+    "Apparence": "Appearance",
+    "Organisation": "Organisation",
+    "Lier à un client ou un projet": "Link to a client or a project",
+    "Aucun lien pour l’instant": "No link yet",
+    "Magnétisme": "Snap to grid",
+    "Aligner les tuiles sur la grille": "Align tiles to the grid",
+    "Partager": "Share",
+    "Exporter en image (JPG)": "Export as image (JPG)",
+    "Exporter en Markdown (.md)": "Export as Markdown (.md)",
+    "Dupliquer le canvas": "Duplicate canvas",
+    "Supprimer le canvas…": "Delete canvas…",
+    "Normal : déplacer la vue, utiliser les tuiles": "Normal: pan the view, use the tiles",
+    "Sélection : tuiles et dessins ensemble": "Select: tiles and drawings together",
+    "Cadre": "Frame",
+    "Losange": "Diamond",
+    "Ellipse": "Ellipse",
+    "Flèche": "Arrow",
+    "Ligne": "Line",
+    "Crayon": "Pencil",
+    "Texte": "Text",
+    "Gomme": "Eraser",
+    "Auto": "Auto",
+    "Afficher ou masquer la liste des canvas": "Show or hide the canvas list",
+    "Refaire": "Redo",
+    "Annuler la dernière action": "Undo",
+    "Ajouter une tuile : note, liste, lien, photo, document, kDrive": "Add a tile: note, list, link, photo, document, kDrive",
+    "Dessiner : flèches, cadres, formes, texte, et sélection de tuiles et dessins ensemble": "Draw: arrows, frames, shapes, text, and select tiles and drawings together",
+    "Fond, lien vers un client, magnétisme, export, suppression": "Background, client link, snap to grid, export, delete",
+    "Ctrl+Maj+Z": "Ctrl+Shift+Z",
+    "Maj+D": "Shift+D",
+    "Ctrl+molette": "Ctrl+wheel",
+    "Échap": "Esc",
+    "Dessiner": "Draw",
+    "Canvas": "Canvas",
+    "Ajouter au canvas": "Add to the canvas",
+    "Texte libre : titres, listes, liens (Markdown)": "Free text: headings, lists, links (Markdown)",
+    "Cases à cocher, à réordonner": "Checkboxes you can reorder",
+    "Adresse web, avec aperçu du site": "Web address, with a site preview",
+    "Depuis l’ordinateur, à glisser ou coller aussi": "From your computer, or drag and drop or paste",
+    "PDF, devis, fichier joint (500 Ko au plus)": "PDF, quote, attached file (500 KB max)",
+    "kDrive": "kDrive",
+    "Photo ou document lu depuis kDrive": "Photo or document read from kDrive",
+    "Astuce : double-clic sur le fond pour une note ; glisse-dépose ou colle (Ctrl+V) photos et liens.": "Tip: double-click the background for a note; drag and drop or paste (Ctrl+V) photos and links.",
+  });
   function tr(fr, p) { return t(fr, p); } // pour les fonctions où « t » désigne une variable locale
   function tooBigMsg(name, size) {
     return t('« {f} » fait {s} : Canvas accepte les fichiers jusqu’à {max}, pour garder la synchronisation légère sur tous tes appareils. Pour un fichier plus lourd, utilise une tuile kDrive ou un lien.',
@@ -912,7 +1057,7 @@
   const langOf = (code) => (String(code || '').toLowerCase().startsWith('fr') ? 'fr' : 'en');
   const staticText = new Map(); // nœud texte → texte français d'origine
   function translateStatic() {
-    const roots = document.querySelectorAll('#side .side-head, #searchWrap, .side-foot, #toolbar, #fmtbar, #empty');
+    const roots = document.querySelectorAll('#side .side-head, #searchWrap, .side-foot, #toolbar, #fmtbar, #empty, #addMenu, #zoomBox');
     const skip = (n) => n.closest && n.closest('#status, #zoomLbl, #canvasList li, #linkLbl, #linkFilter, #btnLink');
     roots.forEach((root) => {
       [root, ...root.querySelectorAll('*')].forEach((el) => {
@@ -977,6 +1122,15 @@
   const SHOT_SERVICE = 'https://s0.wp.com/mshots/v1/';
 
   const ICONS = {
+    sidebar: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>',
+    draw: '<path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13.5 6.5l4 4"/>',
+    vault: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M10 14h4"/>',
+    canvasMenu: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8" r="1.5"/>',
+    minus: '<path d="M5 12h14"/>',
+    fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    note: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    checklist: '<path d="M4 6l2 2 3-3M4 14l2 2 3-3"/><path d="M12 7h8M12 15h8"/>',
+    clip: '<path d="M20 12l-7.5 7.5a5 5 0 0 1-7-7L13 5a3.3 3.3 0 0 1 4.7 4.7L10.2 17a1.7 1.7 0 0 1-2.4-2.4l6.7-6.6"/>',
     undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
     redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
     magnet: '<path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/>',
@@ -1917,9 +2071,9 @@
     if (!bb) return;
     const { x1, y1, x2, y2 } = bb;
     const r = viewport.getBoundingClientRect();
-    const pad = 40;
-    const z = Math.min(1.5, Math.max(0.2, Math.min((r.width - pad * 2) / (x2 - x1), (r.height - pad * 2) / (y2 - y1))));
-    c.view = { z, x: (r.width - (x2 - x1) * z) / 2 - x1 * z, y: (r.height - (y2 - y1) * z) / 2 - y1 * z };
+    const pad = 40, top = ($('#toolbar').offsetHeight || 0) - 10; // la barre flotte au-dessus du haut du canvas
+    const z = Math.min(1.5, Math.max(0.2, Math.min((r.width - pad * 2) / (x2 - x1), (r.height - top - pad * 2) / (y2 - y1))));
+    c.view = { z, x: (r.width - (x2 - x1) * z) / 2 - x1 * z, y: top + (r.height - top - (y2 - y1) * z) / 2 - y1 * z };
     applyView();
     scheduleSave(null, true);
   }
@@ -3878,23 +4032,15 @@
     const tb = $('#toolbar');
     if (!tb || fitting) return;
     fitting = true;
-    const oneLine = () => { const kids = [...tb.children].filter((e) => e.offsetParent && getComputedStyle(e).position !== 'absolute'); return !kids.length || kids[kids.length - 1].offsetTop - kids[0].offsetTop < 12; };
+    const over = () => tb.scrollWidth > tb.clientWidth + 1;
     tb.classList.remove('tight', 'tighter');
-    const lbl = $('#linkLbl');
-    if (lbl) lbl.style.maxWidth = '';
-    if (!oneLine()) {
-      tb.classList.add('tight');
-      // nom du lien raccourci par paliers avant de ne garder que l'icône
-      for (const w of [130, 90, 60]) { if (oneLine()) break; if (lbl) lbl.style.maxWidth = w + 'px'; }
-      if (!oneLine()) tb.classList.add('tighter');
-    }
+    if (over()) { tb.classList.add('tight'); if (over()) tb.classList.add('tighter'); }
     fitting = false;
   }
   let fitTimer = null;
   const refit = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitToolbar, 60); };
   try {
     new ResizeObserver(refit).observe($('#main'));
-    new ResizeObserver(() => { if ($('#toolbar').offsetHeight > 60) refit(); }).observe($('#toolbar'));
   } catch (e) { window.addEventListener('resize', refit); }
   function updateLinkButton() {
     const c = cur(), btn = $('#btnLink');
@@ -4038,16 +4184,17 @@
     showPopover(btn,
       '<div class="menu"><button data-v="jpg">' + t('Image JPG') + ' <small>.jpg</small></button>' +
       '<button data-v="md">Markdown <small>.md</small></button></div>',
-      async (v) => {
-        const c = cur();
-        if (!c) return;
-        const ext = v === 'jpg' ? '.jpg' : '.md';
-        const r = await formDialog(t('Exporter'), [{ name: 'name', label: t('Nom du fichier exporté'), value: safeFileName(c.title), required: true, help: ext }], t('Exporter'));
-        if (!r) return;
-        const name = safeFileName(r.name.trim().replace(/\.(jpe?g|md|markdown)$/i, ''));
-        if (v === 'jpg') exportJpg(name); else exportMarkdown(name);
-      });
+      exportDialog);
   };
+  async function exportDialog(v) {
+    const c = cur();
+    if (!c) return;
+    const ext = v === 'jpg' ? '.jpg' : '.md';
+    const r = await formDialog(t('Exporter'), [{ name: 'name', label: t('Nom du fichier exporté'), value: safeFileName(c.title), required: true, help: ext }], t('Exporter'));
+    if (!r) return;
+    const name = safeFileName(r.name.trim().replace(/\.(jpe?g|md|markdown)$/i, ''));
+    if (v === 'jpg') exportJpg(name); else exportMarkdown(name);
+  }
   $('#btnDeleteCanvas').onclick = deleteCurrentCanvas;
   $('#btnExportAll').onclick = exportAll;
   $('#btnImportAll').onclick = (e) => {
@@ -4844,6 +4991,7 @@
     }
     if (ddrag && ddrag.mode === 'draw') out += shapeSvg(ddrag.s, inkOf(c));
     drawTop.innerHTML = out;
+    if (!drawBar.hidden) updateDrawStyleVis();
   }
   function clearDSel() {
     if (!dsel.shapes.size && !dsel.cards.size) return;
@@ -4869,9 +5017,11 @@
   }
 
   /* --- Barre d'outils de dessin --- */
-  const DRAW_TOOLS = [['pointer', 'Normal : déplacer la vue, utiliser les tuiles (Échap)', 'n'], ['select', 'Sélection : tuiles et dessins ensemble (V)', 'v'],
-    ['rect', 'Cadre (R)', 'r'], ['diamond', 'Losange (D)', 'd'], ['ellipse', 'Ellipse (O)', 'o'], ['arrow', 'Flèche (A)', 'a'], ['line', 'Ligne (L)', 'l'],
-    ['pen', 'Crayon (P)', 'p'], ['text', 'Texte (T)', 't'], ['eraser', 'Gomme (E)', 'e']];
+  // [outil, nom, touche] : l'outil normal n'a pas de lettre (Échap), N ouvre le menu Ajouter
+  const DRAW_TOOLS = [['pointer', 'Normal : déplacer la vue, utiliser les tuiles', ''], ['select', 'Sélection : tuiles et dessins ensemble', 'v'],
+    ['rect', 'Cadre', 'r'], ['diamond', 'Losange', 'd'], ['ellipse', 'Ellipse', 'o'], ['arrow', 'Flèche', 'a'], ['line', 'Ligne', 'l'],
+    ['pen', 'Crayon', 'p'], ['text', 'Texte', 't'], ['eraser', 'Gomme', 'e']];
+  const SHAPE_TOOLS = ['rect', 'diamond', 'ellipse', 'arrow', 'line', 'pen', 'text'];
   const DRAW_ICONS = {
     pointer: '<path d="M8 12V6a1.5 1.5 0 013 0v5m0-6a1.5 1.5 0 013 0v6m0-5a1.5 1.5 0 013 0v7c0 4-3 7-6 7s-5-2-6-4l-2-4a1.5 1.5 0 012.5-1.5L8 14"/>',
     select: '<path d="M5 3l14 8-6 1.5L10 19z"/><path d="M15 16h5v5h-5z" stroke-dasharray="2 2"/>', rect: '<rect x="4" y="6" width="16" height="12" rx="2"/>', diamond: '<path d="M12 3l9 9-9 9-9-9z"/>',
@@ -4884,14 +5034,18 @@
   const drawBar = document.createElement('div');
   drawBar.id = 'drawBar'; drawBar.hidden = true;
   function buildDrawBar() {
-    drawBar.innerHTML = '<div class="db-tools">' + DRAW_TOOLS.map(([id, title]) => '<button type="button" data-dt="' + id + '" title="' + esc(t(title)) + '">' + drawIcon(id) + '</button>').join('') + '</div>' +
-      '<span class="db-sep"></span><div class="db-sw" title="' + esc(t('Couleur du trait')) + '">' + DRAW_STROKES.map((c) => '<button type="button" data-ds="' + c + '" class="' + (c === 'ink' ? 'ink' : '') + '" style="--sw:' + (c === 'ink' ? 'transparent' : c) + '" title="' + esc(c === 'ink' ? t('Encre (noire ou blanche selon le fond)') : c) + '"></button>').join('') +
+    drawBar.innerHTML = '<div class="db-col"><div class="db-tools">' + DRAW_TOOLS.map(([id, title, key]) =>
+      '<button type="button" data-dt="' + id + '" title="' + esc(t(title)) + '" data-kbd="' + (key ? key.toUpperCase() : 'Échap') + '">' + drawIcon(id) + '</button>').join('') + '</div>' +
+      '<span class="db-hsep"></span><button type="button" class="db-done" data-dclose title="' + esc(t('Terminer le dessin')) + '" data-kbd="Maj+D">' + esc(t('Terminé')) + '</button></div>' +
+      '<div class="db-style">' +
+      '<h5>' + esc(t('Couleur')) + '</h5><div class="db-sw">' + DRAW_STROKES.map((c) => '<button type="button" data-ds="' + c + '" style="--sw:' + (c === 'ink' ? 'transparent' : c) + '" title="' + esc(c === 'ink' ? t('Encre (noire ou blanche selon le fond)') : c) + '"></button>').join('') +
       '<label class="db-custom" title="' + esc(t('Autre couleur')) + '"><input type="color" value="#7048e8"></label></div>' +
-      '<span class="db-sep"></span><div class="db-sw" title="' + esc(t('Remplissage')) + '">' + DRAW_FILLS.map((c) => '<button type="button" data-df="' + c + '" class="' + (c ? '' : 'none') + '" style="--sw:' + (c || 'transparent') + '" title="' + esc(c || t('Sans remplissage')) + '"></button>').join('') + '</div>' +
-      '<span class="db-sep"></span><div class="db-sw db-widths">' + DRAW_WIDTHS.map((w) => '<button type="button" data-dw="' + w + '" title="' + esc(w === 1.5 ? t('Fin') : w === 3 ? t('Moyen') : t('Épais')) + '"><span style="height:' + w + 'px"></span></button>').join('') + '</div>' +
-      '<span class="db-sep"></span><button type="button" class="db-order" data-dorder="front" title="' + esc(t('Premier plan : au-dessus des tuiles et des autres dessins (])')) + '">' + drawIcon('front') + '</button>' +
-      '<button type="button" class="db-order" data-dorder="back" title="' + esc(t('Arrière-plan : sous les tuiles et les autres dessins ([)')) + '">' + drawIcon('back') + '</button>' +
-      '<span class="db-sep"></span><button type="button" class="db-close" data-dclose title="' + esc(t('Fermer la barre de dessin')) + '">✕</button>';
+      '<h5>' + esc(t('Remplissage')) + '</h5><div class="db-sw">' + DRAW_FILLS.map((c) => '<button type="button" data-df="' + c + '" class="' + (c ? '' : 'none') + '" style="--sw:' + (c || 'transparent') + '" title="' + esc(c || t('Sans remplissage')) + '"></button>').join('') + '</div>' +
+      '<h5>' + esc(t('Épaisseur')) + '</h5><div class="db-widths">' + DRAW_WIDTHS.map((w) => '<button type="button" data-dw="' + w + '" title="' + esc(w === 1.5 ? t('Fin') : w === 3 ? t('Moyen') : t('Épais')) + '"><span style="height:' + w + 'px"></span></button>').join('') + '</div>' +
+      '<div class="db-pos"><h5>' + esc(t('Position')) + '</h5><div class="db-order">' +
+      '<button type="button" data-dorder="front" title="' + esc(t('Premier plan : au-dessus des tuiles et des autres dessins')) + '" data-kbd="]">' + drawIcon('front') + esc(t('Devant')) + '</button>' +
+      '<button type="button" data-dorder="back" title="' + esc(t('Arrière-plan : sous les tuiles et les autres dessins')) + '" data-kbd="[">' + drawIcon('back') + esc(t('Derrière')) + '</button></div></div>' +
+      '</div>';
     drawBar.querySelector('.db-custom input').addEventListener('input', (e) => styleDrawSel({ stroke: e.target.value }));
   }
   function updateDrawBar() {
@@ -4902,6 +5056,15 @@
     const ink = drawBar.querySelector('[data-ds="ink"]');
     if (ink) ink.style.setProperty('--sw', inkOf(cur()));
     $('#btnDraw').classList.toggle('on', !drawBar.hidden);
+    updateDrawStyleVis();
+  }
+  /* Les réglages n'apparaissent que quand ils servent : outil de forme actif ou dessins et tuiles sélectionnés */
+  function updateDrawStyleVis() {
+    const st = drawBar.querySelector('.db-style');
+    if (!st) return;
+    const hasSel = dsel.shapes.size > 0 || dsel.cards.size > 0;
+    st.classList.toggle('open', !drawBar.hidden && (SHAPE_TOOLS.includes(dtool) || hasSel));
+    st.querySelector('.db-pos').hidden = !hasSel;
   }
   function setDrawTool(tl) {
     commitDrawText();
@@ -4915,7 +5078,7 @@
   function toggleDrawBar(show) {
     drawBar.hidden = show == null ? !drawBar.hidden : !show;
     if (drawBar.hidden) { setDrawTool('pointer'); clearDSel(); }
-    else { hideFloating(); setDrawTool(dtool === 'pointer' ? 'arrow' : dtool); }
+    else { hideFloating(); placeDrawBar(); setDrawTool(dtool === 'pointer' ? 'arrow' : dtool); }
     updateDrawBar();
   }
   /* Premier plan / arrière-plan : dessins (changent de plan et passent devant ou derrière les autres) et tuiles. */
@@ -4966,6 +5129,7 @@
   });
 
   viewport.appendChild(drawBar);
+  const placeDrawBar = () => { drawBar.style.top = (($('#toolbar').offsetHeight || 60) + 4) + 'px'; };
   $('#btnDraw').onclick = () => { if (drawBar.hidden) buildDrawBar(); toggleDrawBar(); };
 
   /* --- Texte : une zone de saisie posée sur le canvas (dans le monde, elle suit le zoom) --- */
@@ -5205,12 +5369,135 @@
     if (e.key === 'Escape') {
       if (dsel.shapes.size || dsel.cards.size) { clearDSel(); return; }
       if (dtool !== 'pointer') { setDrawTool('pointer'); return; }
+      if (!drawBar.hidden) { toggleDrawBar(false); return; }
     }
     if ((e.key === ']' || e.key === '[') && (dsel.shapes.size || dsel.cards.size)) { e.preventDefault(); reorderSel(e.key === ']'); return; }
     if (drawBar.hidden) return;
-    const tl = DRAW_TOOLS.find((x) => x[2] === e.key.toLowerCase());
+    const tl = e.shiftKey ? null : DRAW_TOOLS.find((x) => x[2] && x[2] === e.key.toLowerCase());
     if (tl) { e.preventDefault(); setDrawTool(tl[0]); }
   });
+
+  /* ================= Barre du haut (1.6.0) : menus Ajouter et Canvas, bulles d'aide, raccourcis ================= */
+  let tbMenuOpen = null;
+  function bgPreviewStyle(name, c) {
+    const b = bgData(name, canvasDark(c));
+    if (b) return 'background-color:' + b.color + ';background-image:' + b.url.replace(/"/g, '&quot;') + ';background-size:' + (BACKGROUNDS[name].fixed ? 'cover' : '60px auto') + ';background-position:center';
+    const tone = c.tone ? DOT_TONES[c.tone] : null;
+    return 'background-color:' + (tone ? tone.bg : 'var(--bg)') + ';background-image:radial-gradient(circle, ' + (tone ? tone.grid : 'var(--grid)') + ' 1.3px, transparent 1.6px);background-size:10px 10px';
+  }
+  function canvasMenuHtml() {
+    const c = cur();
+    if (!c) return '';
+    const curBg = c.bg && BACKGROUNDS[c.bg] ? c.bg : 'default';
+    const link = linkLabel(c.link);
+    const row = (cm, ic, label, sub, extra, cls) => '<button type="button" class="cm-row' + (cls ? ' ' + cls : '') + '" data-cm="' + cm + '">' + icon(ic) +
+      '<span class="cm-txt">' + esc(label) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (extra || '') + '</button>';
+    return '<h4>' + esc(t('Apparence')) + '</h4><div class="cm-bgs">' + Object.keys(BACKGROUNDS).map((name) =>
+      '<button type="button" class="cm-bg' + (name === curBg ? ' sel' : '') + '" data-cm="bg:' + name + '" title="' + esc(t(BACKGROUNDS[name].label)) + '" aria-label="' + esc(t(BACKGROUNDS[name].label)) + '" style="' + bgPreviewStyle(name, c) + '"></button>').join('') + '</div>' +
+      '<div class="cm-seg" role="group" aria-label="' + esc(t('Tonalité')) + '">' + [['', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']].map(([v, l]) =>
+        '<button type="button" class="' + ((c.tone || '') === v ? 'sel' : '') + '" data-cm="tone:' + v + '" title="' + esc(v ? t(l) : t('Auto (thème de SP)')) + '">' + esc(t(l)) + '</button>').join('') + '</div>' +
+      '<div class="cm-sep"></div><h4>' + esc(t('Organisation')) + '</h4>' +
+      row('link', 'link', t('Lier à un client ou un projet'), link || t('Aucun lien pour l’instant')) +
+      row('snap', 'magnet', t('Magnétisme'), t('Aligner les tuiles sur la grille'), '<span class="cm-switch' + (state.index.settings.snap ? ' on' : '') + '"></span>') +
+      '<div class="cm-sep"></div><h4>' + esc(t('Partager')) + '</h4>' +
+      row('jpg', 'image', t('Exporter en image (JPG)')) +
+      row('md', 'download', t('Exporter en Markdown (.md)')) +
+      row('dup', 'copy', t('Dupliquer le canvas')) +
+      '<div class="cm-sep"></div>' + row('del', 'trash', t('Supprimer le canvas…'), '', '', 'danger');
+  }
+  function placeTbMenu(menu, btn, alignRight) {
+    const r = btn.getBoundingClientRect(), m = $('#main').getBoundingClientRect();
+    menu.style.top = (r.bottom - m.top + 8) + 'px';
+    if (alignRight) { menu.style.left = 'auto'; menu.style.right = Math.max(8, m.right - r.right) + 'px'; menu.style.transformOrigin = 'top right'; return; }
+    const left = Math.max(8, Math.min(r.left - m.left, m.width - menu.offsetWidth - 8));
+    menu.style.right = 'auto'; menu.style.left = left + 'px';
+    menu.style.transformOrigin = Math.round(r.left - m.left - left + r.width / 2) + 'px 0';
+  }
+  function openTbMenu(which) {
+    if (!cur()) return;
+    if (tbMenuOpen === which) { closeTbMenus(); return; }
+    closeTbMenus(); hideFloating(); hideTip();
+    const menu = which === 'add' ? $('#addMenu') : $('#cvMenu'), btn = which === 'add' ? $('#btnAdd') : $('#btnCanvas');
+    if (which === 'cv') menu.innerHTML = canvasMenuHtml();
+    placeTbMenu(menu, btn, which === 'cv');
+    menu.classList.add('open'); btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true');
+    tbMenuOpen = which;
+  }
+  function closeTbMenus() {
+    if (!tbMenuOpen) return;
+    tbMenuOpen = null;
+    ['#addMenu', '#cvMenu'].forEach((s) => $(s).classList.remove('open'));
+    ['#btnAdd', '#btnCanvas'].forEach((s) => { $(s).classList.remove('on'); $(s).setAttribute('aria-expanded', 'false'); });
+  }
+  $('#btnAdd').onclick = () => openTbMenu('add');
+  $('#btnCanvas').onclick = () => openTbMenu('cv');
+  $('#addMenu').addEventListener('click', (e) => { if (e.target.closest('[data-add]')) closeTbMenus(); });
+  $('#cvMenu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cm]');
+    const c = cur();
+    if (!b || !c) return;
+    const i = b.dataset.cm.indexOf(':');
+    const a = i < 0 ? b.dataset.cm : b.dataset.cm.slice(0, i), v = i < 0 ? '' : b.dataset.cm.slice(i + 1);
+    if (a === 'bg' || a === 'tone') {
+      if (a === 'bg') c.bg = v === 'default' ? '' : v; else c.tone = v;
+      applyBackground(); renderDrawing();
+      if (!drawBar.hidden) updateDrawBar();
+      scheduleSave(null, true);
+      $('#cvMenu').innerHTML = canvasMenuHtml(); // le menu reste ouvert pour comparer les fonds
+      return;
+    }
+    if (a === 'snap') { $('#btnSnap').onclick(); $('#cvMenu').innerHTML = canvasMenuHtml(); return; }
+    closeTbMenus();
+    if (a === 'link') linkDialog();
+    else if (a === 'jpg' || a === 'md') exportDialog(a);
+    else if (a === 'dup') duplicateCanvas(c.id);
+    else if (a === 'del') deleteCurrentCanvas();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (tbMenuOpen && !e.target.closest('.tb-menu, #btnAdd, #btnCanvas')) closeTbMenus();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && tbMenuOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeTbMenus(); }
+  }, true);
+
+  /* Bulles d'aide : le nom du bouton et son raccourci, au survol (le « title » natif est remplacé) */
+  const tbTip = document.createElement('div');
+  tbTip.id = 'tbTip'; tbTip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tbTip);
+  let tipTimer = null;
+  function hideTip() { clearTimeout(tipTimer); tbTip.classList.remove('show'); }
+  document.addEventListener('pointerdown', hideTip, true);
+  document.addEventListener('pointerover', (e) => {
+    const el = e.target.closest && e.target.closest('[title], [data-tip]');
+    hideTip();
+    if (!el || el.matches('input, textarea, select') || !el.closest('#toolbar, #zoomBox, #drawBar')) return;
+    if (el.hasAttribute('title')) { el.dataset.tip = el.getAttribute('title'); el.removeAttribute('title'); }
+    if (!el.dataset.tip) return;
+    if (!el.textContent.trim()) el.setAttribute('aria-label', el.dataset.tip);
+    if (el.classList.contains('on') && (el.id === 'btnAdd' || el.id === 'btnCanvas')) return; // menu déjà ouvert
+    tipTimer = setTimeout(() => {
+      tbTip.innerHTML = esc(el.dataset.tip) + (el.dataset.kbd ? '<kbd>' + esc(t(el.dataset.kbd)) + '</kbd>' : '');
+      tbTip.classList.add('show');
+      const r = el.getBoundingClientRect(), w = tbTip.offsetWidth, h = tbTip.offsetHeight;
+      if (el.closest('#drawBar')) { tbTip.style.left = (r.right + 10) + 'px'; tbTip.style.top = (r.top + r.height / 2 - h / 2) + 'px'; }
+      else {
+        tbTip.style.left = Math.max(6, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 6)) + 'px';
+        tbTip.style.top = (el.closest('#zoomBox') ? r.top - h - 8 : r.bottom + 8) + 'px';
+      }
+    }, 380);
+  });
+
+  /* Raccourcis de la barre (hors saisie de texte) : N Ajouter, Maj+D Dessiner, K Coffre, F Tout afficher */
+  document.addEventListener('keydown', (e) => {
+    if (!cur() || !$('#modal').hidden || dtext || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    if (e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); e.stopImmediatePropagation(); if (drawBar.hidden) buildDrawBar(); toggleDrawBar(); return; }
+    if (e.shiftKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'n') { e.preventDefault(); e.stopImmediatePropagation(); openTbMenu('add'); }
+    else if (k === 'k') { e.preventDefault(); e.stopImmediatePropagation(); vaultDialog(); }
+    else if (k === 'f') { e.preventDefault(); e.stopImmediatePropagation(); fitView(); }
+  }, true);
 
   /*@@TUTORIAL@@*/
 

@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.5.0
+- **Version actuelle** : 1.6.0
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -199,6 +199,16 @@ Boutons d'email, de téléphone et de site : ouvrent le lien (`mailto:`, `tel:`,
 
 ### 5.1 Fonctions
 
+#### Barre du haut (1.6.0)
+La barre flotte au-dessus du canvas, en trois groupes, avec les noms des commandes affichés (ils passent en bulle d'aide quand la fenêtre est étroite, sauf « Ajouter ») :
+- **à gauche** : titre du canvas, annuler / refaire ;
+- **au centre** : **＋ Ajouter** (menu : Note, Liste, Lien, Photo, Document, kDrive, chacun avec une phrase d'explication), **✏️ Dessiner**, **🗄 Coffre** ;
+- **à droite** : état de l'enregistrement et menu **Canvas** : fonds et tonalité (le menu reste ouvert pour comparer), lien vers un client ou un projet, magnétisme (interrupteur), export JPG ou Markdown, duplication, et **Supprimer le canvas…** en rouge, à l'écart.
+- **Zoom** en bas à droite : −, pourcentage, +, tout afficher.
+- **Bulles d'aide** au survol : nom de la commande et son raccourci.
+- **Raccourcis** (hors saisie de texte, une fois le clic fait dans le canvas) : **N** menu Ajouter, **Maj+D** Dessiner, **K** Coffre, **F** tout afficher, Ctrl+Z / Ctrl+Maj+Z, Suppr, Échap. Vérifié dans le code de SP : ses raccourcis sont écoutés par sa propre page, et les frappes faites dans le cadre du plugin ne lui parviennent pas. Exceptions : les raccourcis **globaux** de l'application de bureau (par défaut Ctrl+Maj+X, afficher / masquer SP), captés par le système ; sur Mac, le menu de l'application déclare Cmd+Z, Cmd+Maj+Z, Cmd+Q et Cmd+W (passage jusqu'à Canvas non vérifié).
+- Respect des réglages système « réduire les animations » et « réduire la transparence ».
+
 #### Canvas (la « base de données »)
 - Liste des canvas dans le menu de gauche ; **recherche plein texte** dans tous les canvas (notes, listes, liens, légendes, noms de fichiers).
 - Créer, renommer, supprimer, **dupliquer** un canvas (icône au survol).
@@ -206,8 +216,8 @@ Boutons d'email, de téléphone et de site : ouvrent le lien (`mailto:`, `tel:`,
 - **Dossiers** (bouton « + Dossier ») : renommer, supprimer (les canvas sont gardés), replier ; icône 📁 au survol d'un canvas pour le ranger.
 - **Épingler** (icône punaise au survol) : le canvas reste en haut de la liste, hors des dossiers.
 - **Menu compact** (‹ / ›) : colonne d'initiales.
-- **Lien avec un client ou un projet** (🔗 Lier, icône chaîne) : un canvas peut être rattaché à un tag SP (les tags clients `👤 …` / `🏢 …` créés par le CRM sont proposés en premier, puis les tags de service `🏷️ …`) et/ou à un projet SP. Le nom s'affiche sur le bouton et dans la liste ; un **filtre** au-dessus de la liste n'affiche que les canvas d'un client ou d'un projet.
-- **Fond par canvas** (🏞 Fond) : Points (par défaut), Fleuri, Abstrait, Nature, Table en bois, Paysage de nuit. Dessinés en SVG dans le code, en version claire et sombre.
+- **Lien avec un client ou un projet** (menu **Canvas › Lier à un client ou un projet**) : un canvas peut être rattaché à un tag SP (les tags clients `👤 …` / `🏢 …` créés par le CRM sont proposés en premier, puis les tags de service `🏷️ …`) et/ou à un projet SP. Le nom s'affiche sur le bouton et dans la liste ; un **filtre** au-dessus de la liste n'affiche que les canvas d'un client ou d'un projet.
+- **Fond par canvas** (menu **Canvas**, ligne Apparence) : Points (par défaut), Fleuri, Abstrait, Nature, Table en bois, Paysage de nuit. Dessinés en SVG dans le code, en version claire et sombre.
 - Zoom (Ctrl + molette, boutons), déplacement de la vue, « Ajuster », **magnétisme** sur la grille.
 - **Annuler / refaire** (boutons et Ctrl+Z / Ctrl+Maj+Z).
 
@@ -230,8 +240,8 @@ Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), affiche
 - **Molette** : maintenir le bouton central et bouger la souris déplace la vue. Le clic molette ne colle rien dans le canvas (sous Linux, il collait la dernière sélection) ; dans un champ de texte, il colle normalement.
 
 #### Dessin sur le canvas
-- Bouton **✏️ Dessin** : ouvre la barre de dessin. Les dessins se posent **directement sur le fond du canvas, sous les tuiles** : flèches entre des notes ou des photos, cadres autour d'un groupe de tuiles, etc.
-- **Outils** (raccourci entre parenthèses, barre ouverte) : normal (Échap), sélection (V), cadre (R), losange (D), ellipse (O), flèche (A), ligne (L), crayon à main levée (P), texte (T), gomme (E). Maj : carré, cercle, lignes à 45°.
+- Bouton **✏️ Dessiner** (Maj+D) : ouvre la **palette verticale** à gauche (outils, puis « Terminé »). Couleurs, remplissage, épaisseur et position n'apparaissent que quand ils servent : outil de forme actif ou sélection. Les dessins se posent **directement sur le canvas** : flèches entre des notes ou des photos, cadres autour d'un groupe de tuiles, etc.
+- **Outils** (raccourci entre parenthèses, palette ouverte) : normal (Échap, qui ferme ensuite la palette), sélection (V), cadre (R), losange (D), ellipse (O), flèche (A), ligne (L), crayon à main levée (P), texte (T), gomme (E). Maj : carré, cercle, lignes à 45°.
 - **Réglages** : couleur du trait (encre, 4 couleurs, autre couleur), remplissage (aucun + 4 teintes semi-transparentes), épaisseur (pour un texte : sa taille). Ils s'appliquent aussi aux dessins sélectionnés. L'**encre** est noire sur un fond clair et blanche sur un fond sombre.
 - **Outil Sélection** : un rectangle tracé sur le fond sélectionne les tuiles et les dessins **entièrement** dedans ; Maj+clic ajoute ou retire un élément. Glisser un élément sélectionné déplace **toute la sélection**. Suppr efface la sélection (tuiles comprises), Ctrl+Z annule.
 - **Outil normal** (barre fermée aussi) : un clic sur un dessin le prend et le déplace **comme une tuile** ; un cadre se prend par son bord, son intérieur reste le fond (la vue se déplace, les tuiles restent utilisables). Double-clic sur un texte : le modifier. Poignée pour redimensionner la forme sélectionnée (extrémités pour une ligne ou une flèche).
@@ -241,7 +251,7 @@ Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), affiche
 - Enregistrement : une clé par canvas (`draw_<id>`), formes vectorielles, tracés à main levée simplifiés, environ 230 Ko au plus par canvas (message au-delà). Synchronisé, inclus dans l'annulation, l'export JPG, l'export Markdown (dans `canvas-settings`), la sauvegarde et la duplication d'un canvas. Les textes dessinés ne sont pas fouillés par la recherche.
 
 #### Tonalité du fond
-- Menu **🏞 Fond**, ligne **Tonalité** : **Auto** (suit le thème de Super Productivity, comme avant), **Clair** ou **Sombre**, pour chaque canvas. Elle s'applique au fond « Points » et aux fonds illustrés qui ont deux versions (Fleuri, Abstrait, Nature, Table en bois) ; « Paysage de nuit » reste sombre. Les tuiles gardent les couleurs du thème de SP.
+- Menu **Canvas**, ligne **Tonalité** : **Auto** (suit le thème de Super Productivity, comme avant), **Clair** ou **Sombre**, pour chaque canvas. Elle s'applique au fond « Points » et aux fonds illustrés qui ont deux versions (Fleuri, Abstrait, Nature, Table en bois) ; « Paysage de nuit » reste sombre. Les tuiles gardent les couleurs du thème de SP.
 
 #### Coffre à MD
 - Bouton **🗄 Coffre** : tous tes documents Markdown, rangés dans le plugin et **synchronisés** sur tous tes appareils (une clé par document, `vault_<id>` ; les dossiers vides dans `vaultmeta`).
@@ -261,8 +271,8 @@ Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), affiche
 - Pourquoi pas un dossier du PC relu en direct : un plugin ne peut pas lire un dossier de façon fiable et durable (accès au disque réservé aux plugins qui demandent l'exécution de code sur l'ordinateur, absent du web et du mobile). Le coffre fonctionne partout, y compris sur le téléphone.
 
 #### Import / export
-- **Exporter › JPG** : image du canvas (fond, tuiles, photos), nom de fichier modifiable.
-- **Exporter › MD** : Markdown lisible partout (le fond et le lien client/projet sont gardés dans le commentaire `canvas-settings`) ; chaque tuile est précédée d'un commentaire invisible (position, taille, couleur…), qui permet un **réimport à l'identique** (photos et documents inclus en base64, références kDrive conservées).
+- **Canvas › Exporter en image (JPG)** : image du canvas (fond, tuiles, photos), nom de fichier modifiable.
+- **Canvas › Exporter en Markdown (.md)** : Markdown lisible partout (le fond et le lien client/projet sont gardés dans le commentaire `canvas-settings`) ; chaque tuile est précédée d'un commentaire invisible (position, taille, couleur…), qui permet un **réimport à l'identique** (photos et documents inclus en base64, références kDrive conservées).
 - **Importer › Importer un canvas (.md)** : accepte aussi un Markdown quelconque (découpé aux séparateurs `---`).
 - **Sauvegarde / Importer une sauvegarde** : un fichier JSON avec tous les canvas et leurs fichiers.
 
@@ -276,7 +286,7 @@ Présente les fonctions principales. Elle est ajoutée aux nouveaux canvas jusqu
 **Mise en place (une fois par appareil)**
 1. Ouvrir <https://manager.infomaniak.com>, page de gestion des jetons API, créer un jeton.
 2. Dans la fenêtre « Scopes », sélectionner **`drive` — Produits Drive** uniquement (`user_info` n'est pas nécessaire, vérifié).
-3. Dans le plugin : bouton **☁️ kDrive**, coller le jeton (bouton **Coller**, ou Ctrl+V si le navigateur refuse l'accès au presse-papiers).
+3. Dans le plugin : **＋ Ajouter › kDrive**, coller le jeton (bouton **Coller**, ou Ctrl+V si le navigateur refuse l'accès au presse-papiers).
 4. Le plugin trouve seul les kDrive accessibles : **aucun identifiant à saisir**.
 
 Le jeton est stocké avec `PluginAPI.setSecret` : il reste sur l'appareil, sans synchro ni export.
@@ -428,6 +438,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.6.0 | **Nouvelle barre de Canvas**, d'après les principes de design d'Apple : trois groupes flottants en verre dépoli, noms affichés, grandes icônes au trait ; menu **＋ Ajouter** (types de tuile expliqués) ; menu **Canvas** (fond, tonalité, lien, magnétisme, exports, duplication, suppression à l'écart) ; zoom en bas à droite ; palette de dessin verticale aux réglages contextuels ; bulles d'aide avec raccourcis ; raccourcis N, Maj+D, K, F (pas de conflit avec ceux de SP) ; tutoriels mis à jour |
 | 1.5.0 | **Dessin sur le canvas** (flèches, cadres, formes, crayon, texte, gomme ; au-dessus ou sous les tuiles, premier plan / arrière-plan) et **outil Sélection** (tuiles et dessins déplacés ensemble) ; **tonalité du fond** claire, sombre ou auto par canvas ; kDrive : **dernier dossier retenu** ; exemple de dessin dans les tutoriels ; la tuile Coffre apparaît dans l’export JPG |
 | 1.4.1 | Fiabilité (pistes relevées par une relecture du code par d’autres IA, vérifiées une à une) : kDrive avec message clair pour un jeton refusé ou expiré, délai maximal de 20 s, limite de 25 Mo pour l’aperçu et le téléchargement, réponses inattendues rattrapées ; tags automatiques des tâches relus juste avant l’écriture (un tag ajouté entre-temps est gardé, rien si la tâche a changé de projet) ; messages de `plugin.js` en français et en anglais, selon la langue courante de SP |
 | 1.4.0 | **Paiements partiels** des factures (CRM) : règlements par facture (date, montant), « + Règlement » et « Tout payé », statut calculé Envoyée / Partiellement payée / Payée, reste dû réel au tableau de bord et dans l’opportunité ; reprise automatique des factures « Payées » ; suggestion d’un utilisateur sur GitHub |
@@ -450,7 +461,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.5.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.6.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
 - tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 26 tuiles enregistrées (dont une tuile Coffre par tutoriel) ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
@@ -463,6 +474,7 @@ Version 1.5.0 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - sauvegarde puis restauration dans une installation vierge : documents, dossier vide, liens et tuiles Coffre récupérés, documents d'exemple non dupliqués ;
 - paiements partiels : ancienne facture « Payée » reprise comme réglée, acompte de 600 sur 1 800 (Partiellement payée, reste dû 1 200), tableau de bord recalculé, « Tout payé », suppression d'un règlement ;
 - `plugin.js` : messages qui suivent la langue de SP, kDrive sans jeton / jeton refusé / sans réponse / fichier trop lourd (annoncé ou non) / réponse illisible, fichier abîmé au téléchargement, tags automatiques (tag ajouté entre-temps gardé, tâche changée de projet ignorée, seconde tentative) ;
+- barre 1.6.0 : groupes et noms visibles, anciens boutons retirés, bulle d'aide avec raccourci, touche N et menu Ajouter (6 types, ajout, fermeture, Échap), menu Canvas (toutes les entrées, magnétisme enregistré, duplication), Maj+D et réglages contextuels de la palette, Échap en deux temps, touches K et F, fenêtre étroite (noms repliés, une seule ligne) en thème clair, menus traduits en anglais ;
 - dessin : plans par défaut (flèche dessus, cadre dessous), flèche prise par un clic sur une tuile, touche [ et bouton Premier plan, tuile passée derrière les autres ; notes posées, flèche tracée par-dessus une tuile sans la déplacer, cadre, crayon simplifié, texte, annuler / refaire, sélection au rectangle (tuile + cadre), déplacement d’un bloc, éléments non sélectionnés immobiles, cadre déplacé seul avec l’outil normal, vue toujours déplaçable, gomme, Suppr et Ctrl+Z ; tonalité claire / sombre (fond, encre), fond Nature sombre ; rechargement ; export JPG ; export et réimport Markdown ; kDrive rouvert dans le dernier dossier, retour à la racine s’il a disparu ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
 

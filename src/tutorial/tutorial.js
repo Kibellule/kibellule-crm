@@ -8,7 +8,7 @@
   const TUTO_VAULT = {
     fr: { title: 'Bienvenue dans le coffre', content: '# Bienvenue dans le coffre 🗄\n\n' +
       'Le **coffre à MD** range tous tes documents Markdown dans Super Productivity, synchronisés sur tous tes appareils.\n\n' +
-      '- **🗄 Coffre** dans la barre d’outils : créer un document, importer des fichiers `.md` ou **tout un dossier**, rechercher\n' +
+      '- **🗄 Coffre** dans la barre du haut (touche K) : créer un document, importer des fichiers `.md` ou **tout un dossier**, rechercher\n' +
       '- Une **tuile Coffre** liste les documents utiles au canvas en cours (bouton **+**)\n' +
       '- Un clic sur un titre ouvre le document **en plein écran**, avec **Modifier** et **Télécharger (.md)**\n' +
       '- La recherche à gauche fouille aussi dans le coffre\n' +
@@ -16,7 +16,7 @@
       '> Retirer un document d’une tuile ne le supprime pas du coffre.' },
     en: { title: 'Welcome to the vault', content: '# Welcome to the vault 🗄\n\n' +
       'The **MD vault** keeps all your Markdown documents in Super Productivity, synced across all your devices.\n\n' +
-      '- **🗄 Vault** in the toolbar: create a document, import `.md` files or **a whole folder**, search\n' +
+      '- **🗄 Vault** in the top bar (K key): create a document, import `.md` files or **a whole folder**, search\n' +
       '- A **Vault tile** lists the documents you need for the current canvas (**+** button)\n' +
       '- Click a title to open the document **full screen**, with **Edit** and **Download (.md)**\n' +
       '- The search on the left also looks inside the vault\n' +
@@ -29,7 +29,7 @@
       drawing: [
         { t: 'rect', x: 440, y: 848, w: 368, h: 440, stroke: '#f08c00', sw: 3 },
         { t: 'arrow', x1: 884, y1: 1372, x2: 820, y2: 1298, stroke: '#f08c00', sw: 3 },
-        { t: 'text', x: 892, y: 1356, text: 'Dessin ✏️ : flèches, cadres, textes\nposés sur le fond, sous les tuiles', stroke: 'ink', fs: 22 },
+        { t: 'text', x: 892, y: 1356, text: 'Dessiner ✏️ : flèches, cadres, textes\nau-dessus ou sous les tuiles', stroke: 'ink', fs: 22 },
       ],
       bg: 'nature',
       cards: (a) => [
@@ -85,7 +85,7 @@
         { type: 'note', color: 'pink', x: 816, y: 864, w: 384, h: 408, content:
           '## ☁️ kDrive\n\n' +
           'Une tuile kDrive affiche une photo ou un document **lu directement depuis ton kDrive** (Infomaniak) : rien n’est copié dans Super Productivity.\n\n' +
-          '- Bouton **kDrive** de la barre d’outils\n' +
+          '- **＋ Ajouter › kDrive** dans la barre du haut\n' +
           '- Colle un jeton API (scope **drive**) créé sur manager.infomaniak.com\n' +
           '- Choisis tes fichiers dans l’explorateur\n\n' +
           '*L’explorateur fonctionne dans l’application de bureau.*' },
@@ -94,13 +94,13 @@
           '- Déplace une tuile par son en-tête, ou par sa poignée ⠿ quand le titre est masqué (comme ici)\n' +
           '- Au survol : couleur (13 couleurs ou transparente), titre, modifier, supprimer\n' +
           '- Une photo peut s’afficher **sans tuile**, comme le logo\n' +
-          '- Ajoute une tuile avec les boutons, en glissant un fichier ou en collant (Ctrl+V)\n' +
-          '- Ctrl + molette pour zoomer, l’aimant pour aligner sur la grille\n' +
-          '- **Fond** : celui-ci est « Nature » ; tonalité claire ou sombre au choix\n' +
-          '- **✏️ Dessin** : flèches, cadres, formes et textes sur le fond ; outil **Sélection** pour déplacer tuiles et dessins ensemble\n' +
-          '- **Lier** (icône chaîne) : rattache un canvas à un client ou un projet\n' +
+          '- **＋ Ajouter** (touche N) : note, liste, lien, photo, document, kDrive ; ou glisse un fichier, ou colle (Ctrl+V)\n' +
+          '- Zoom en bas à droite (ou Ctrl + molette), **F** pour tout afficher\n' +
+          '- Menu **Canvas** (en haut à droite) : fond (celui-ci est « Nature »), tonalité claire ou sombre, lien vers un client ou un projet, magnétisme, export JPG ou Markdown\n' +
+          '- **✏️ Dessiner** (Maj+D) : flèches, cadres, formes et textes ; outil **Sélection** pour déplacer tuiles et dessins ensemble\n' +
           '- Ctrl+Z / Ctrl+Maj+Z : annuler, refaire\n' +
-          '- **Exporter** en JPG ou Markdown, **Sauvegarde** en bas de la liste' },
+          '- Survole un bouton : son nom et son raccourci s’affichent\n' +
+          '- **Sauvegarde** de tous les canvas : en bas de la liste' },
       ],
     },
     en: {
@@ -108,7 +108,7 @@
       drawing: [
         { t: 'rect', x: 440, y: 848, w: 368, h: 440, stroke: '#f08c00', sw: 3 },
         { t: 'arrow', x1: 884, y1: 1372, x2: 820, y2: 1298, stroke: '#f08c00', sw: 3 },
-        { t: 'text', x: 892, y: 1356, text: 'Draw ✏️: arrows, frames, text\non the background, under the tiles', stroke: 'ink', fs: 22 },
+        { t: 'text', x: 892, y: 1356, text: 'Draw ✏️: arrows, frames, text\nabove or under the tiles', stroke: 'ink', fs: 22 },
       ],
       bg: 'abstract',
       cards: (a) => [
@@ -164,7 +164,7 @@
         { type: 'note', color: 'pink', x: 816, y: 864, w: 384, h: 408, content:
           '## ☁️ kDrive\n\n' +
           'A kDrive tile shows a photo or a document **read directly from your kDrive** (Infomaniak): nothing is copied into Super Productivity.\n\n' +
-          '- **kDrive** button in the toolbar\n' +
+          '- **＋ Add › kDrive** in the top bar\n' +
           '- Paste an API token (scope **drive**) created on manager.infomaniak.com\n' +
           '- Pick your files in the browser\n\n' +
           '*The file browser works in the desktop app.*' },
@@ -173,13 +173,13 @@
           '- Move a tile by its header, or by its ⠿ handle when the title is hidden (like here)\n' +
           '- On hover: color (13 colors or transparent), title, edit, delete\n' +
           '- A photo can be shown **without a tile**, like the logo\n' +
-          '- Add a tile with the buttons, by dropping a file or by pasting (Ctrl+V)\n' +
-          '- Ctrl + wheel to zoom, the magnet to align to the grid\n' +
-          '- **Background**: this one is “Abstract”; light or dark tone as you like\n' +
-          '- **✏️ Draw**: arrows, frames, shapes and text on the background; **Select** tool to move tiles and drawings together\n' +
-          '- **Link** (chain icon): attach a canvas to a client or a project\n' +
+          '- **＋ Add** (N key): note, list, link, photo, document, kDrive; or drop a file, or paste (Ctrl+V)\n' +
+          '- Zoom at the bottom right (or Ctrl + wheel), **F** to show everything\n' +
+          '- **Canvas** menu (top right): background (this one is “Abstract”), light or dark tone, link to a client or a project, snap to grid, JPG or Markdown export\n' +
+          '- **✏️ Draw** (Shift+D): arrows, frames, shapes and text; **Select** tool to move tiles and drawings together\n' +
           '- Ctrl+Z / Ctrl+Shift+Z: undo, redo\n' +
-          '- **Export** as JPG or Markdown, **Backup** at the bottom of the list' },
+          '- Hover a button to see its name and shortcut\n' +
+          '- **Backup** of all canvases: at the bottom of the list' },
       ],
     },
   };

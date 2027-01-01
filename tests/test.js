@@ -35,6 +35,12 @@ async function appFrame(page, title) {
     await sleep(100);
   }
 }
+// nouvelle barre (1.6.0) : menu Canvas et menu Ajouter
+async function canvasMenu(f, v) {
+  if (!(await f.locator('#cvMenu.open').count())) { await f.locator('#btnCanvas').click(); await sleep(250); }
+  await f.locator('#cvMenu [data-cm="' + v + '"]').click();
+}
+async function addTile(f, type) { await f.locator('#btnAdd').click(); await sleep(250); await f.locator('#addMenu [data-add="' + type + '"]').click(); }
 (async () => {
   const b = await chromium.launch();
   const page = await b.newPage({ viewport: { width: 1600, height: 1000 } });
@@ -122,7 +128,7 @@ async function appFrame(page, title) {
   await cv.evaluate(() => { const v = document.querySelector('#btnFit'); v.click(); });
   await sleep(400);
   const n0 = await nCards();
-  const photo = cv.locator('.card-image:not(.frameless) .img-wrap img').first();
+  const photo = cv.locator('.card-image:not(.frameless) .img-wrap img').last(); // la dernière photo est au-dessus des autres
   const id0 = await photo.evaluate((img) => img.closest('.card').dataset.id);
   const left0 = await photo.evaluate((img) => img.closest('.card').style.left);
   const bb = await photo.boundingBox();
@@ -620,13 +626,13 @@ async function appFrame(page, title) {
     // tonalité du fond
     await cvd.locator('#drawBar [data-dclose]').click();
     ok((await cvd.locator('#drawFront text').getAttribute('fill')) === '#e9ecef', 'SP en thème sombre, tonalité auto : encre claire');
-    await cvd.locator('#btnBg').click(); await cvd.locator('#popover [data-v="tone:light"]').click(); await sleep(1300);
+    await canvasMenu(cvd, 'tone:light'); await sleep(1300);
     ok((await meta()).tone === 'light' && (await cvd.evaluate(() => getComputedStyle(document.querySelector('#viewport')).backgroundColor)) === 'rgb(243, 244, 246)', 'fond « Points » forcé en clair alors que SP est en thème sombre');
     ok((await cvd.locator('#drawFront text').getAttribute('fill')) === '#1e1e1e', 'fond clair : l’encre des dessins devient noire');
     await page.screenshot({ path: path.join(OUT, 'dessin-fond-clair.png') });
-    await cvd.locator('#btnBg').click(); await cvd.locator('#popover [data-v="tone:dark"]').click(); await sleep(1300);
+    await canvasMenu(cvd, 'tone:dark'); await sleep(1300);
     ok((await meta()).tone === 'dark' && (await cvd.locator('#drawFront text').getAttribute('fill')) === '#e9ecef', 'tonalité sombre forcée : enregistrée, encre claire');
-    await cvd.locator('#btnBg').click(); await cvd.locator('#popover [data-v="nature"]').click(); await sleep(300);
+    await canvasMenu(cvd, 'bg:nature'); await page.keyboard.press('Escape'); await sleep(300);
     const natBg = await cvd.evaluate(() => getComputedStyle(document.querySelector('#viewport')).backgroundColor);
     ok(natBg === 'rgb(22, 32, 26)', 'fond Nature en version sombre grâce à la tonalité (' + natBg + ')');
     // recharge : dessin et tonalité retrouvés
@@ -636,13 +642,13 @@ async function appFrame(page, title) {
     await cvr.locator('#canvasList li', { hasText: 'Test dessin' }).first().click().catch(() => {}); await sleep(800);
     ok((await cvr.locator('#drawLayer > *, #drawFront > *').count()) === 3 && (await cvr.evaluate(() => document.querySelector('#viewport').dataset.tone)) === 'dark', 'après rechargement : 3 dessins et fond sombre retrouvés');
     // export JPG et Markdown
-    await cvr.locator('#btnExport').click(); await cvr.locator('#popover [data-v="jpg"]').click();
+    await canvasMenu(cvr, 'jpg');
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), cvr.locator('#modal button[type="submit"]').click()]);
     const jpgPath = path.join(OUT, 'export-dessin.jpg'); await dl.saveAs(jpgPath);
     const jpg = fs.readFileSync(jpgPath);
     ok(jpg[0] === 0xff && jpg[1] === 0xd8 && jpg.length > 10000, 'export JPG avec les dessins (' + Math.round(jpg.length / 1024) + ' Ko)');
     await sleep(800);
-    await cvr.locator('#btnExport').click(); await cvr.locator('#popover [data-v="md"]').click();
+    await canvasMenu(cvr, 'md');
     await cvr.locator('#modal button[type="submit"]').click(); await sleep(1500);
     const md = await page.evaluate(() => window.LAST_DOWNLOAD.text);
     const setLine = md.split('\n').find((l) => l.startsWith('<!-- canvas-settings ')) || '';
@@ -666,7 +672,7 @@ async function appFrame(page, title) {
         return J({ data: [] });
       };
     });
-    const kdBtn = cvr.locator('[data-add="kdrive"]');
+    const kdBtn = { click: () => addTile(cvr, 'kdrive') };
     await kdBtn.click(); await sleep(800);
     await cvr.locator('.kd-item', { hasText: 'Clients' }).click(); await sleep(500);
     await cvr.locator('.kd-item', { hasText: 'Photos 2026' }).click(); await sleep(500);
@@ -679,6 +685,85 @@ async function appFrame(page, title) {
     await kdBtn.click(); await sleep(1200);
     ok((await cvr.locator('.kd-item', { hasText: 'Clients' }).count()) === 1, 'kDrive : dernier dossier supprimé → retour à la racine, sans erreur');
     await cvr.locator('#modal [data-cancel]').click();
+  }
+  // 1.6.0 : nouvelle barre de Canvas
+  {
+    await start(page, 'fr', true);
+    await page.evaluate(() => openMenu('Canvas')); await sleep(4000);
+    const cb = await appFrame(page, 'Canvas');
+    await page.screenshot({ path: path.join(OUT, 'barre-sombre.png') });
+    await cb.locator('#btnNewCanvas').click();
+    await cb.locator('#modal input[name="title"]').fill('Test barre');
+    await cb.locator('#modal button[type="submit"]').click(); await sleep(800);
+    const vis = (sel) => cb.locator(sel).isVisible();
+    ok(await vis('#btnAdd') && await vis('#btnDraw') && await vis('#btnVault') && await vis('#btnCanvas') && await vis('#zoomBox'), 'barre : Ajouter, Dessiner, Coffre, Canvas et zoom visibles');
+    ok(/Ajouter/.test(await cb.locator('#btnAdd').innerText()) && /Dessiner/.test(await cb.locator('#btnDraw').innerText()) && /Canvas/.test(await cb.locator('#btnCanvas').innerText()), 'barre : les noms sont affichés');
+    ok(!(await vis('#btnBg')) && !(await vis('#btnExport')) && !(await vis('[data-add="note"]')), 'anciens boutons retirés de la barre');
+    // bulle d'aide
+    await cb.locator('#btnAdd').hover(); await sleep(700);
+    ok(/Ajouter une tuile/.test(await cb.locator('#tbTip').innerText()) && (await cb.locator('#tbTip kbd').innerText()) === 'N', 'bulle d’aide : nom et raccourci (N)');
+    // menu Ajouter au clavier
+    await cb.locator('#viewport').click({ position: { x: 900, y: 700 } }); await sleep(200);
+    const nBefore = await cb.evaluate(() => document.querySelectorAll('#world .card').length);
+    await page.keyboard.press('n'); await sleep(350);
+    ok(await cb.locator('#addMenu.open').count() === 1 && await cb.locator('#addMenu [data-add]').count() === 6, 'touche N : menu Ajouter ouvert, 6 types de tuile');
+    await page.screenshot({ path: path.join(OUT, 'menu-ajouter.png') });
+    await cb.locator('#addMenu [data-add="list"]').click(); await sleep(400);
+    ok((await cb.evaluate(() => document.querySelectorAll('#world .card').length)) === nBefore + 1 && !(await cb.locator('#addMenu.open').count()), 'Ajouter › Liste : une liste est ajoutée et le menu se ferme');
+    await page.keyboard.press('Escape'); await sleep(100);
+    await cb.locator('#btnAdd').click(); await sleep(250); await page.keyboard.press('Escape'); await sleep(300);
+    ok(!(await cb.locator('#addMenu.open').count()), 'Échap ferme le menu Ajouter');
+    // menu Canvas
+    await cb.locator('#btnCanvas').click(); await sleep(350);
+    const rows = await cb.locator('#cvMenu [data-cm]').evaluateAll((els) => els.map((e) => e.dataset.cm.split(':')[0]));
+    ok(['bg', 'tone', 'link', 'snap', 'jpg', 'md', 'dup', 'del'].every((x) => rows.includes(x)), 'menu Canvas : fond, tonalité, lien, magnétisme, exports, dupliquer, supprimer');
+    await page.screenshot({ path: path.join(OUT, 'menu-canvas.png') });
+    await cb.locator('#cvMenu [data-cm="snap"]').click(); await sleep(900);
+    const snap = await page.evaluate(() => { const k = Object.keys(STORE).find((x) => x.endsWith('index') || x === 'index'); return k ? JSON.parse(STORE[k]).settings.snap : null; });
+    ok(snap === true && await cb.locator('#cvMenu.open .cm-switch.on').count() === 1, 'menu Canvas › Magnétisme : activé, enregistré, le menu reste ouvert');
+    await cb.locator('#cvMenu [data-cm="snap"]').click(); await sleep(300);
+    const nCanv = await cb.locator('#canvasList li').count();
+    await cb.locator('#cvMenu [data-cm="dup"]').click(); await sleep(1500);
+    ok((await cb.locator('#canvasList li').count()) === nCanv + 1 && /\(copie\)/.test(await cb.evaluate(() => document.querySelector('#canvasTitle').value)), 'menu Canvas › Dupliquer : copie créée et ouverte');
+    // dessin : Maj+D, réglages contextuels, Échap
+    await cb.locator('#viewport').click({ position: { x: 900, y: 700 } }); await sleep(200);
+    await page.keyboard.press('Shift+D'); await sleep(300);
+    ok(await vis('#drawBar') && await cb.locator('#drawBar .db-style.open').count() === 1, 'Maj+D : palette de dessin ouverte, réglages visibles (outil flèche)');
+    await page.keyboard.press('v'); await sleep(250);
+    ok(await cb.locator('#drawBar .db-style.open').count() === 0, 'outil Sélection sans sélection : réglages masqués');
+    await page.keyboard.press('r'); await sleep(250);
+    ok(await cb.locator('#drawBar .db-style.open').count() === 1 && await cb.locator('#drawBar .db-pos').isHidden(), 'outil Cadre : réglages visibles, « Position » masquée sans sélection');
+    await page.screenshot({ path: path.join(OUT, 'palette-dessin.png') });
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(350);
+    ok(!(await vis('#drawBar')), 'Échap (outil normal, puis fermeture) : palette fermée');
+    // K et F
+    await page.keyboard.press('k'); await sleep(500);
+    ok(await cb.locator('.vault-over, #modal:not([hidden])').count() >= 1, 'touche K : le coffre s’ouvre');
+    await page.keyboard.press('Escape'); await sleep(300);
+    await cb.evaluate(() => { document.querySelector('#btnZoomIn').click(); document.querySelector('#btnZoomIn').click(); }); await sleep(200);
+    const z1 = await cb.locator('#zoomLbl').innerText();
+    await cb.locator('#viewport').click({ position: { x: 900, y: 700 } }); await page.keyboard.press('f'); await sleep(300);
+    ok((await cb.locator('#zoomLbl').innerText()) !== z1, 'touche F : tout afficher (' + z1 + ' → ' + (await cb.locator('#zoomLbl').innerText()) + ')');
+    // thème clair, fenêtre étroite
+    await page.goto('about:blank');
+    const pl = await b.newPage({ viewport: { width: 780, height: 800 } });
+    await pl.goto('http://127.0.0.1:8765/host.html?lang=fr&theme=light');
+    await pl.evaluate(([i, p]) => { window.INDEX = i; boot(p); }, [INDEX, PJS]);
+    await pl.evaluate(() => openMenu('Canvas')); await sleep(4000);
+    const cl = await appFrame(pl, 'Canvas');
+    await sleep(600);
+    const tight = await cl.evaluate(() => document.querySelector('#toolbar').className);
+    ok(/tight/.test(tight) && await cl.locator('#btnAdd .bl').isVisible() && !(await cl.locator('#btnDraw .bl').isVisible()), 'fenêtre étroite : « Ajouter » garde son nom, les autres passent en icônes (' + tight + ')');
+    ok((await cl.evaluate(() => document.querySelector('#toolbar').scrollWidth <= document.querySelector('#toolbar').clientWidth + 1)), 'fenêtre étroite : la barre tient sur une ligne');
+    await pl.screenshot({ path: path.join(OUT, 'barre-claire-etroite.png') });
+    await pl.close();
+    // anglais
+    await start(page, 'en', true);
+    await page.evaluate(() => openMenu('Canvas')); await sleep(4000);
+    const ce = await appFrame(page, 'Canvas');
+    ok(/Add/.test(await ce.locator('#btnAdd').innerText()) && /Draw/.test(await ce.locator('#btnDraw').innerText()) && /Vault/.test(await ce.locator('#btnVault').innerText()), 'SP en anglais : Add, Draw, Vault');
+    await ce.locator('#btnCanvas').click(); await sleep(300);
+    ok(/Export as image/.test(await ce.locator('#cvMenu').innerText()) && /Delete canvas/.test(await ce.locator('#cvMenu').innerText()), 'SP en anglais : menu Canvas traduit');
   }
   console.log(fails ? fails + ' échec(s)' : 'TOUT OK');
   await b.close();
