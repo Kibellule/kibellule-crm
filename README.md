@@ -5,11 +5,13 @@
 Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0 ou plus récente) qui ajoute deux espaces au menu de gauche :
 
 - **CRM** : un CRM simple pour indépendants. Contacts, entreprises, opportunités et pipeline, échanges, devis et factures, relances, rentabilité. Il réutilise les **projets, tâches, tags et le suivi du temps** de Super Productivity.
-- **Canvas** : des surfaces libres où l'on mélange notes Markdown, listes, liens web, photos, documents et fichiers kDrive. Un canvas peut être lié à un client ou à un projet, et apparaît alors dans la fiche du client.
+- **Canvas** : des surfaces libres où l'on mélange notes Markdown, listes, liens web, photos, documents et fichiers kDrive, avec des **flèches, cadres et textes dessinés** entre les tuiles. Un canvas peut être lié à un client ou à un projet, et apparaît alors dans la fiche du client.
 
 ![Tableau de bord du CRM (données fictives)](docs/images/tableau-de-bord.jpg)
 
 ![Canvas](docs/images/Canva.jpg)
+
+**Dernière version : [1.5.0](https://github.com/Kibellule/kibellule-crm/releases/latest)** — dessin sur le canvas (flèches, cadres, formes, texte), outil de sélection pour déplacer tuiles et dessins ensemble, tonalité claire ou sombre du fond, dernier dossier kDrive retenu.
 
 
 ## Installation
@@ -25,13 +27,14 @@ Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0
 
 | CRM | Canvas |
 |---|---|
-| Tableau de bord : pipeline, gagné, factures à encaisser, relances, projets en cours | Tuiles : note Markdown, liste, lien (avec capture du site), photo, document, kDrive, coffre |
-| Fiches contacts et entreprises, réseaux sociaux, notes | Couleurs, fonds, dossiers, épinglage, recherche plein texte |
-| Pipeline par glisser-déposer | Annuler / refaire, magnétisme, zoom |
-| Opportunité gagnée → projet SP, tag client et tâches types | Export JPG et Markdown, sauvegarde JSON |
-| Devis et factures (faits dans Indy, suivis ici) | Lien vers un client ou un projet SP |
-| Taux horaire ou TJM réel à la clôture du projet | Fichiers lus directement depuis kDrive (Infomaniak) |
-| | **Coffre à MD** : tous tes documents Markdown, importés d'un dossier du PC, lus en plein écran |
+| Tableau de bord : pipeline, gagné, reste dû des factures, relances, projets en cours | Tuiles : note Markdown, liste, lien (avec capture du site), photo, document, kDrive, coffre |
+| Fiches contacts et entreprises, réseaux sociaux, notes | **Dessin** : flèches, lignes, cadres, formes, crayon et texte, au-dessus ou sous les tuiles |
+| Pipeline par glisser-déposer | **Sélection** de tuiles et de dessins, déplacés d'un bloc ; premier plan / arrière-plan |
+| Opportunité gagnée → projet SP, tag client et tâches types | Couleurs, fonds (tonalité claire, sombre ou auto), dossiers, épinglage, recherche plein texte |
+| Devis et factures (faits dans Indy, suivis ici), **paiements partiels** : acomptes, échéances, reste dû | Barre de mise en forme Markdown, annuler / refaire, magnétisme, zoom |
+| Taux horaire ou TJM réel à la clôture du projet | Export JPG et Markdown, sauvegarde JSON, lien vers un client ou un projet SP |
+| | Fichiers lus directement depuis kDrive (Infomaniak), dernier dossier retenu |
+| | **Coffre à MD** : tous tes documents Markdown (importés d'un dossier du PC, rangés en dossiers), lus en plein écran, reliés entre eux par des liens `[[…]]` |
 
 Toutes les données sont enregistrées dans Super Productivity et suivent sa synchronisation. La documentation complète est dans [`docs/documentation.md`](docs/documentation.md).
 
@@ -50,8 +53,8 @@ Organisation des sources : voir la section « Architecture » de la [documentati
 
 **Kibellule CRM** is a plugin for [Super Productivity](https://super-productivity.com) (20.1.0 or later). It adds two spaces to the left menu:
 
-- **CRM**: a simple CRM for freelancers. Contacts, companies, opportunities and pipeline, interactions, quotes and invoices, follow-ups, profitability, built on Super Productivity's projects, tasks, tags and time tracking.
-- **Canvas**: free-form boards mixing Markdown notes, lists, web links, photos, documents and kDrive files, which can be linked to a client or a project.
+- **CRM**: a simple CRM for freelancers. Contacts, companies, opportunities and pipeline, interactions, quotes and invoices (with partial payments), follow-ups, profitability, built on Super Productivity's projects, tasks, tags and time tracking.
+- **Canvas**: free-form boards mixing Markdown notes, lists, web links, photos, documents and kDrive files, with **arrows, frames and text drawn** between the tiles, and an MD vault of linked Markdown documents. A canvas can be linked to a client or a project.
 
 **Install**: download the ZIP from the [Releases](https://github.com/Kibellule/kibellule-crm/releases), then in Super Productivity go to **Settings › Plugins**, upload it and **turn the plugin on** with its toggle (it is disabled right after installation). To update, upload the new ZIP **without removing** the plugin: removing it erases all its data.
 
