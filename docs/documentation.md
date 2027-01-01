@@ -229,15 +229,18 @@ Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), affiche
 - **Cliquer-glisser une photo** déplace sa tuile ; un simple clic l'affiche en plein écran.
 - **Molette** : maintenir le bouton central et bouger la souris déplace la vue. Le clic molette ne colle rien dans le canvas (sous Linux, il collait la dernière sélection) ; dans un champ de texte, il colle normalement.
 
-#### Tableau blanc
-- Bouton **🖊 Tableau** : ajoute une tuile « Tableau blanc » et ouvre l'éditeur **en plein écran**. Sur le canvas, la tuile montre un aperçu du dessin ; un clic (ou Modifier) rouvre l'éditeur.
-- **Outils** (raccourci entre parenthèses) : sélectionner et déplacer (V), rectangle (R), losange (D), ellipse (O), flèche (A), ligne (L), crayon à main levée (P), texte (T), gomme (E), déplacer la vue (H, Espace ou bouton du milieu). Maj : carré, cercle, lignes à 45°. Double-clic avec l'outil de sélection : écrire un texte.
-- **Réglages** : couleur du trait (5 couleurs + autre couleur), remplissage (transparent + 4 teintes), épaisseur (fin, moyen, épais ; pour un texte : sa taille). Ils s'appliquent aussi à la forme sélectionnée.
-- Sélection : déplacer, poignée de redimensionnement (extrémités pour une ligne ou une flèche), Suppr pour effacer. Zoom (Ctrl + molette, boutons), « tout afficher », annuler / refaire (Ctrl+Z, Ctrl+Maj+Z).
-- **Fond blanc ou gris foncé** par tableau : en fond foncé, l'encre noire est affichée claire et les remplissages en teintes sombres.
-- Le dessin est enregistré **en formes** (vectoriel) dans la tuile : léger pour la synchronisation, net à tous les zooms. Les tracés à main levée sont simplifiés ; au-delà d'environ 200 Ko, le tableau est plein (message).
-- Inclus dans l'**export JPG**, l'**export Markdown** (réimport à l'identique), la **sauvegarde** et la **recherche** (textes du tableau).
-- Tactile et stylet : gérés par les événements « pointer » (non essayés sur un vrai écran tactile).
+#### Dessin sur le canvas
+- Bouton **✏️ Dessin** : ouvre la barre de dessin. Les dessins se posent **directement sur le fond du canvas, sous les tuiles** : flèches entre des notes ou des photos, cadres autour d'un groupe de tuiles, etc.
+- **Outils** (raccourci entre parenthèses, barre ouverte) : normal (Échap), sélection (V), cadre (R), losange (D), ellipse (O), flèche (A), ligne (L), crayon à main levée (P), texte (T), gomme (E). Maj : carré, cercle, lignes à 45°.
+- **Réglages** : couleur du trait (encre, 4 couleurs, autre couleur), remplissage (aucun + 4 teintes semi-transparentes), épaisseur (pour un texte : sa taille). Ils s'appliquent aussi aux dessins sélectionnés. L'**encre** est noire sur un fond clair et blanche sur un fond sombre.
+- **Outil Sélection** : un rectangle tracé sur le fond sélectionne les tuiles et les dessins **entièrement** dedans ; Maj+clic ajoute ou retire un élément. Glisser un élément sélectionné déplace **toute la sélection**. Suppr efface la sélection (tuiles comprises), Ctrl+Z annule.
+- **Outil normal** (barre fermée aussi) : un clic sur un dessin le prend et le déplace **comme une tuile** ; un cadre se prend par son bord, son intérieur reste le fond (la vue se déplace, les tuiles restent utilisables). Double-clic sur un texte : le modifier. Poignée pour redimensionner la forme sélectionnée (extrémités pour une ligne ou une flèche).
+- Les **flèches sont libres** : elles ne suivent pas une tuile déplacée seule (pour déplacer l'ensemble, utiliser la sélection).
+- Avec un outil de dessin ou la sélection, les clics ne touchent pas le contenu des tuiles (pas de case cochée par erreur).
+- Enregistrement : une clé par canvas (`draw_<id>`), formes vectorielles, tracés à main levée simplifiés, environ 230 Ko au plus par canvas (message au-delà). Synchronisé, inclus dans l'annulation, l'export JPG, l'export Markdown (dans `canvas-settings`), la sauvegarde et la duplication d'un canvas. Les textes dessinés ne sont pas fouillés par la recherche.
+
+#### Tonalité du fond
+- Menu **🏞 Fond**, ligne **Tonalité** : **Auto** (suit le thème de Super Productivity, comme avant), **Clair** ou **Sombre**, pour chaque canvas. Elle s'applique au fond « Points » et aux fonds illustrés qui ont deux versions (Fleuri, Abstrait, Nature, Table en bois) ; « Paysage de nuit » reste sombre. Les tuiles gardent les couleurs du thème de SP.
 
 #### Coffre à MD
 - Bouton **🗄 Coffre** : tous tes documents Markdown, rangés dans le plugin et **synchronisés** sur tous tes appareils (une clé par document, `vault_<id>` ; les dossiers vides dans `vaultmeta`).
@@ -278,7 +281,7 @@ Présente les fonctions principales. Elle est ajoutée aux nouveaux canvas jusqu
 Le jeton est stocké avec `PluginAPI.setSecret` : il reste sur l'appareil, sans synchro ni export.
 
 **Fonctionnement**
-- Explorateur : choix du kDrive, navigation dans les dossiers, miniatures (photos et PDF), sélection multiple.
+- Explorateur : choix du kDrive, navigation dans les dossiers, miniatures (photos et PDF), sélection multiple. Le **dernier dossier ouvert est retenu** (par kDrive, synchronisé) : l’explorateur se rouvre à cet endroit, ou à la racine si le dossier a disparu.
 - La tuile ne garde que la **référence** du fichier (kDrive, identifiant, nom).
 - Ouverture dans kDrive (icône ↗) : éditeur en ligne pour DOCX/XLSX/PPTX/ODT/ODS/ODP (`/app/office/…`), lien interne pour le reste (`/app/drive/…/redirect/…`).
 
@@ -424,7 +427,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
-| 1.5.0 | **Tableau blanc** dans Canvas (idée venue du tableau blanc de kMeet, réalisé sans en reprendre le code ni l’apparence) : tuile ouverte en plein écran, formes, flèches, lignes, crayon, texte, gomme, sélection et redimensionnement, couleurs, remplissage, épaisseur, zoom, annuler / refaire, fond blanc ou gris foncé ; inclus dans les exports, la sauvegarde et la recherche ; tableau d’exemple dans les tutoriels ; la tuile Coffre apparaît enfin dans l’export JPG |
+| 1.5.0 | **Dessin sur le canvas** (flèches, cadres, formes, crayon, texte, gomme, sous les tuiles) et **outil Sélection** (tuiles et dessins déplacés ensemble) ; **tonalité du fond** claire, sombre ou auto par canvas ; kDrive : **dernier dossier retenu** ; exemple de dessin dans les tutoriels ; la tuile Coffre apparaît dans l’export JPG |
 | 1.4.1 | Fiabilité (pistes relevées par une relecture du code par d’autres IA, vérifiées une à une) : kDrive avec message clair pour un jeton refusé ou expiré, délai maximal de 20 s, limite de 25 Mo pour l’aperçu et le téléchargement, réponses inattendues rattrapées ; tags automatiques des tâches relus juste avant l’écriture (un tag ajouté entre-temps est gardé, rien si la tâche a changé de projet) ; messages de `plugin.js` en français et en anglais, selon la langue courante de SP |
 | 1.4.0 | **Paiements partiels** des factures (CRM) : règlements par facture (date, montant), « + Règlement » et « Tout payé », statut calculé Envoyée / Partiellement payée / Payée, reste dû réel au tableau de bord et dans l’opportunité ; reprise automatique des factures « Payées » ; suggestion d’un utilisateur sur GitHub |
 | 1.3.0 | **Barre de mise en forme Markdown** (coffre et tuiles Note) ; **liens entre documents** `[[…]]` (choix du document, navigation avec retour, liens absents barrés et création, documents qui pointent ici, mise à jour au renommage, liens Obsidian) ; restauration d’une sauvegarde sans doublon des documents identiques |
@@ -459,7 +462,7 @@ Version 1.5.0 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - sauvegarde puis restauration dans une installation vierge : documents, dossier vide, liens et tuiles Coffre récupérés, documents d'exemple non dupliqués ;
 - paiements partiels : ancienne facture « Payée » reprise comme réglée, acompte de 600 sur 1 800 (Partiellement payée, reste dû 1 200), tableau de bord recalculé, « Tout payé », suppression d'un règlement ;
 - `plugin.js` : messages qui suivent la langue de SP, kDrive sans jeton / jeton refusé / sans réponse / fichier trop lourd (annoncé ou non) / réponse illisible, fichier abîmé au téléchargement, tags automatiques (tag ajouté entre-temps gardé, tâche changée de projet ignorée, seconde tentative) ;
-- tableau blanc : ouverture, crayon (tracé simplifié), rectangle, remplissage, flèche, losange, ellipse, ligne, texte, annuler / refaire, déplacement, gomme, fond foncé (encre claire), aperçu de la tuile, recherche, export JPG, export Markdown avec « --> » dans un texte, réimport identique ;
+- dessin : notes posées, flèche tracée par-dessus une tuile sans la déplacer, cadre, crayon simplifié, texte, annuler / refaire, sélection au rectangle (tuile + cadre), déplacement d’un bloc, éléments non sélectionnés immobiles, cadre déplacé seul avec l’outil normal, vue toujours déplaçable, gomme, Suppr et Ctrl+Z ; tonalité claire / sombre (fond, encre), fond Nature sombre ; rechargement ; export JPG ; export et réimport Markdown ; kDrive rouvert dans le dernier dossier, retour à la racine s’il a disparu ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
 
 Les tests des versions précédentes de chaque partie restent valables pour leurs fonctions (code repris tel quel).
