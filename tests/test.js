@@ -603,16 +603,29 @@ async function appFrame(page, title) {
     ok(!dr.some((x) => x.t === 'arrow') && (await cards()).length === 2, 'Suppr : la flèche sélectionnée est effacée, les notes restent');
     await page.keyboard.press('Control+z'); dr = await drawing();
     ok(dr.some((x) => x.t === 'arrow'), 'Ctrl+Z : la flèche revient');
+    // plans : la flèche est au-dessus des tuiles par défaut, le cadre dessous ; Premier plan / Arrière-plan
+    ok((await cvd.locator('#drawFront line').count()) === 1 && (await cvd.locator('#drawLayer rect').count()) === 1, 'par défaut : flèche au-dessus des tuiles, cadre dessous');
+    const arr = (await drawing()).find((x) => x.t === 'arrow');
+    await page.mouse.click(...W(n1.x + n1.w - 10, arr.y1)); await sleep(100); // sur la tuile 1, là où passe la flèche
+    ok((await cvd.locator('#drawTop [data-dh]').count()) === 2 && (await cvd.locator('.card.dsel').count()) === 0, 'clic sur la flèche posée sur une tuile : la flèche est prise, pas la tuile');
+    await page.keyboard.press('['); dr = await drawing();
+    ok(dr.find((x) => x.t === 'arrow').z === 'back' && (await cvd.locator('#drawLayer line').count()) === 1, 'touche [ : la flèche passe sous les tuiles');
+    await cvd.locator('#drawBar [data-dorder="front"]').click(); dr = await drawing();
+    ok(dr.find((x) => x.t === 'arrow').z === 'front' && dr[dr.length - 1].t === 'arrow' && (await cvd.locator('#drawFront line').count()) === 1, 'bouton Premier plan : la flèche repasse au-dessus');
+    await page.keyboard.press('v'); await page.mouse.click(...W(n1.x + 40, n1.y + 60)); await sleep(100);
+    await page.keyboard.press('['); await sleep(1300);
+    ok((await meta()).cardOrder[0] === n1.id && (await cvd.evaluate(() => document.querySelector('#world .card').dataset.id)) === n1.id, 'tuile sélectionnée puis [ : elle passe derrière les autres tuiles');
+    await page.keyboard.press('Escape');
     await page.screenshot({ path: path.join(OUT, 'dessin-canvas.png') });
     // tonalité du fond
     await cvd.locator('#drawBar [data-dclose]').click();
-    ok((await cvd.locator('#drawLayer text').getAttribute('fill')) === '#e9ecef', 'SP en thème sombre, tonalité auto : encre claire');
+    ok((await cvd.locator('#drawFront text').getAttribute('fill')) === '#e9ecef', 'SP en thème sombre, tonalité auto : encre claire');
     await cvd.locator('#btnBg').click(); await cvd.locator('#popover [data-v="tone:light"]').click(); await sleep(1300);
     ok((await meta()).tone === 'light' && (await cvd.evaluate(() => getComputedStyle(document.querySelector('#viewport')).backgroundColor)) === 'rgb(243, 244, 246)', 'fond « Points » forcé en clair alors que SP est en thème sombre');
-    ok((await cvd.locator('#drawLayer text').getAttribute('fill')) === '#1e1e1e', 'fond clair : l’encre des dessins devient noire');
+    ok((await cvd.locator('#drawFront text').getAttribute('fill')) === '#1e1e1e', 'fond clair : l’encre des dessins devient noire');
     await page.screenshot({ path: path.join(OUT, 'dessin-fond-clair.png') });
     await cvd.locator('#btnBg').click(); await cvd.locator('#popover [data-v="tone:dark"]').click(); await sleep(1300);
-    ok((await meta()).tone === 'dark' && (await cvd.locator('#drawLayer text').getAttribute('fill')) === '#e9ecef', 'tonalité sombre forcée : enregistrée, encre claire');
+    ok((await meta()).tone === 'dark' && (await cvd.locator('#drawFront text').getAttribute('fill')) === '#e9ecef', 'tonalité sombre forcée : enregistrée, encre claire');
     await cvd.locator('#btnBg').click(); await cvd.locator('#popover [data-v="nature"]').click(); await sleep(300);
     const natBg = await cvd.evaluate(() => getComputedStyle(document.querySelector('#viewport')).backgroundColor);
     ok(natBg === 'rgb(22, 32, 26)', 'fond Nature en version sombre grâce à la tonalité (' + natBg + ')');
@@ -621,7 +634,7 @@ async function appFrame(page, title) {
     await page.evaluate(() => openMenu('Canvas')); await sleep(4000);
     const cvr = await appFrame(page, 'Canvas');
     await cvr.locator('#canvasList li', { hasText: 'Test dessin' }).first().click().catch(() => {}); await sleep(800);
-    ok((await cvr.locator('#drawLayer > *').count()) === 3 && (await cvr.evaluate(() => document.querySelector('#viewport').dataset.tone)) === 'dark', 'après rechargement : 3 dessins et fond sombre retrouvés');
+    ok((await cvr.locator('#drawLayer > *, #drawFront > *').count()) === 3 && (await cvr.evaluate(() => document.querySelector('#viewport').dataset.tone)) === 'dark', 'après rechargement : 3 dessins et fond sombre retrouvés');
     // export JPG et Markdown
     await cvr.locator('#btnExport').click(); await cvr.locator('#popover [data-v="jpg"]').click();
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), cvr.locator('#modal button[type="submit"]').click()]);

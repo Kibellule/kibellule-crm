@@ -308,7 +308,8 @@
   .vr-back a { color: var(--accent); margin-right: 10px; cursor: pointer; }
 
   /* ---- Dessin sur le canvas ---- */
-  #drawLayer, #drawTop { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+  #drawLayer, #drawFront, #drawTop { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+  #drawFront { z-index: 55; }
   #drawTop { z-index: 60; }
   #drawTop .dl-box { fill: none; stroke: #4f6bed; }
   #drawTop .dl-h { fill: #fff; stroke: #4f6bed; pointer-events: auto; cursor: nwse-resize; }
@@ -324,7 +325,7 @@
     max-width: calc(100% - 20px); background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 4px 6px; cursor: default; }
   #drawBar[hidden] { display: none; }
   #drawBar .db-tools { display: flex; gap: 1px; }
-  #drawBar .db-tools button, #drawBar .db-close { border: none; background: none; width: 34px; height: 32px; justify-content: center; padding: 0; border-radius: 7px; color: var(--text); }
+  #drawBar .db-tools button, #drawBar .db-close, #drawBar .db-order { border: none; background: none; width: 34px; height: 32px; justify-content: center; padding: 0; border-radius: 7px; color: var(--text); }
   #drawBar .db-tools button.on { background: var(--accent); color: var(--accent-text); }
   #drawBar .db-sep { width: 1px; height: 22px; background: var(--border); margin: 0 3px; }
   #drawBar .db-sw { display: flex; gap: 4px; align-items: center; }
@@ -891,6 +892,11 @@
     "Gomme (E)": "Eraser (E)",
     "Dessiner sur le canvas : flèches, cadres, formes, texte, et sélection de tuiles et dessins ensemble": "Draw on the canvas: arrows, frames, shapes, text, and select tiles and drawings together",
     "Dessin": "Draw",
+  });
+  Object.assign(EN, {
+    "Sélectionne d’abord des tuiles ou des dessins (outil Sélection ou clic sur un dessin).": "First select tiles or drawings (Select tool or click a drawing).",
+    "Premier plan : au-dessus des tuiles et des autres dessins (])": "Bring to front: above tiles and other drawings (])",
+    "Arrière-plan : sous les tuiles et les autres dessins ([)": "Send to back: under tiles and other drawings ([)",
   });
   function tr(fr, p) { return t(fr, p); } // pour les fonctions où « t » désigne une variable locale
   function tooBigMsg(name, size) {
@@ -3085,8 +3091,10 @@
         }
       }
       const db = drawingBounds(c.drawing);
-      if (db) await drawImageFit(ctx, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawingSvg(c, db)), db.x1, db.y1, db.x2 - db.x1, db.y2 - db.y1, 'contain');
+      const drawLayerJpg = async (front) => { if (db && c.drawing.some((s) => isFront(s) === front)) await drawImageFit(ctx, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawingSvg(c, db, front)), db.x1, db.y1, db.x2 - db.x1, db.y2 - db.y1, 'contain'); };
+      await drawLayerJpg(false);
       for (const k of c.cards) await drawCard(ctx, k, col);
+      await drawLayerJpg(true);
       const dataUrl = cv.toDataURL('image/jpeg', 0.92);
       await saveBinary((fileName || safeFileName(c.title)) + '.jpg', dataUrl);
       setStatus(t('Image exportée'));
@@ -4675,6 +4683,9 @@
   function normDrawing(a) {
     return Array.isArray(a) ? a.filter((s) => s && typeof s === 'object' && DRAW_TYPES.includes(s.t) && typeof s.id === 'string') : [];
   }
+  /* Plan d'une forme : « front » au-dessus des tuiles, « back » dessous. Par défaut, flèches, lignes, textes et
+     tracés au crayon passent au-dessus ; cadres, losanges et ellipses restent dessous (ils entourent des tuiles). */
+  const isFront = (s) => (s.z ? s.z === 'front' : !['rect', 'diamond', 'ellipse'].includes(s.t));
   const drawJson = (c) => (c && c.drawing && c.drawing.length ? JSON.stringify(c.drawing) : '');
   /* Tonalité du canvas : « auto » suit le thème de SP, sinon clair ou sombre forcé. */
   const canvasDark = (c) => (c && c.tone === 'dark' ? true : c && c.tone === 'light' ? false : document.documentElement.dataset.theme === 'dark');
@@ -4738,9 +4749,9 @@
     return '';
   }
   /* Image SVG des dessins (export JPG), à l'échelle 1 sur la zone b. */
-  function drawingSvg(c, b) {
+  function drawingSvg(c, b, front) {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + r1(b.x2 - b.x1) + '" height="' + r1(b.y2 - b.y1) + '" viewBox="' + [b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1].map(r1).join(' ') + '">' +
-      (c.drawing || []).map((s) => shapeSvg(s, inkOf(c))).join('') + '</svg>';
+      (c.drawing || []).filter((s) => isFront(s) === front).map((s) => shapeSvg(s, inkOf(c))).join('') + '</svg>';
   }
   function drawingText(c) { return (c.drawing || []).filter((s) => s.t === 'text').map((s) => s.text).join('\n'); }
   function simplifyPts(pts, eps) {
@@ -4793,17 +4804,20 @@
 
   /* --- Calques et état --- */
   const drawLayer = document.createElementNS(SVGNS, 'svg'); drawLayer.id = 'drawLayer';
+  const drawFront = document.createElementNS(SVGNS, 'svg'); drawFront.id = 'drawFront';
   const drawTop = document.createElementNS(SVGNS, 'svg'); drawTop.id = 'drawTop';
   let dtool = 'pointer';
   const dstyle = { stroke: 'ink', fill: '', sw: 3 };
   const dsel = { shapes: new Set(), cards: new Set() };
   let ddrag = null, dtext = null;
-  function mountDrawLayers() { world.prepend(drawLayer); world.appendChild(drawTop); }
+  function mountDrawLayers() { world.prepend(drawLayer); world.appendChild(drawFront); world.appendChild(drawTop); }
   function renderDrawing() {
     const c = cur();
-    if (!c) { drawLayer.innerHTML = ''; drawTop.innerHTML = ''; return; }
+    if (!c) { drawLayer.innerHTML = ''; drawFront.innerHTML = ''; drawTop.innerHTML = ''; return; }
     const ink = inkOf(c);
-    drawLayer.innerHTML = (c.drawing || []).filter((s) => !dtext || s.id !== dtext.id).map((s) => shapeSvg(s, ink)).join('');
+    const shown = (c.drawing || []).filter((s) => !dtext || s.id !== dtext.id);
+    drawLayer.innerHTML = shown.filter((s) => !isFront(s)).map((s) => shapeSvg(s, ink)).join('');
+    drawFront.innerHTML = shown.filter(isFront).map((s) => shapeSvg(s, ink)).join('');
     renderDrawSel();
   }
   function selShapes() { const c = cur(); return c ? (c.drawing || []).filter((s) => dsel.shapes.has(s.id)) : []; }
@@ -4862,6 +4876,8 @@
     pointer: '<path d="M8 12V6a1.5 1.5 0 013 0v5m0-6a1.5 1.5 0 013 0v6m0-5a1.5 1.5 0 013 0v7c0 4-3 7-6 7s-5-2-6-4l-2-4a1.5 1.5 0 012.5-1.5L8 14"/>',
     select: '<path d="M5 3l14 8-6 1.5L10 19z"/><path d="M15 16h5v5h-5z" stroke-dasharray="2 2"/>', rect: '<rect x="4" y="6" width="16" height="12" rx="2"/>', diamond: '<path d="M12 3l9 9-9 9-9-9z"/>',
     ellipse: '<ellipse cx="12" cy="12" rx="9" ry="7"/>', arrow: '<path d="M4 20L20 4M11 4h9v9"/>', line: '<path d="M4 20L20 4"/>',
+    front: '<rect x="3" y="9" width="10" height="10" rx="1.5" stroke-dasharray="2 2"/><rect x="9" y="4" width="11" height="11" rx="1.5" fill="currentColor" fill-opacity=".35"/>',
+    back: '<rect x="9" y="4" width="11" height="11" rx="1.5" stroke-dasharray="2 2"/><rect x="3" y="9" width="10" height="10" rx="1.5" fill="currentColor" fill-opacity=".35"/>',
     pen: '<path d="M4 20c4-1 5-6 8-9s6-5 8-7"/>', text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', eraser: '<path d="M4 16l8-8 6 6-5 5H8zM13 19h7"/>',
   };
   const drawIcon = (n) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + DRAW_ICONS[n] + '</svg>';
@@ -4873,6 +4889,8 @@
       '<label class="db-custom" title="' + esc(t('Autre couleur')) + '"><input type="color" value="#7048e8"></label></div>' +
       '<span class="db-sep"></span><div class="db-sw" title="' + esc(t('Remplissage')) + '">' + DRAW_FILLS.map((c) => '<button type="button" data-df="' + c + '" class="' + (c ? '' : 'none') + '" style="--sw:' + (c || 'transparent') + '" title="' + esc(c || t('Sans remplissage')) + '"></button>').join('') + '</div>' +
       '<span class="db-sep"></span><div class="db-sw db-widths">' + DRAW_WIDTHS.map((w) => '<button type="button" data-dw="' + w + '" title="' + esc(w === 1.5 ? t('Fin') : w === 3 ? t('Moyen') : t('Épais')) + '"><span style="height:' + w + 'px"></span></button>').join('') + '</div>' +
+      '<span class="db-sep"></span><button type="button" class="db-order" data-dorder="front" title="' + esc(t('Premier plan : au-dessus des tuiles et des autres dessins (])')) + '">' + drawIcon('front') + '</button>' +
+      '<button type="button" class="db-order" data-dorder="back" title="' + esc(t('Arrière-plan : sous les tuiles et les autres dessins ([)')) + '">' + drawIcon('back') + '</button>' +
       '<span class="db-sep"></span><button type="button" class="db-close" data-dclose title="' + esc(t('Fermer la barre de dessin')) + '">✕</button>';
     drawBar.querySelector('.db-custom input').addEventListener('input', (e) => styleDrawSel({ stroke: e.target.value }));
   }
@@ -4900,6 +4918,31 @@
     else { hideFloating(); setDrawTool(dtool === 'pointer' ? 'arrow' : dtool); }
     updateDrawBar();
   }
+  /* Premier plan / arrière-plan : dessins (changent de plan et passent devant ou derrière les autres) et tuiles. */
+  function reorderSel(front) {
+    const c = cur();
+    const sh = selShapes();
+    if (!sh.length && !dsel.cards.size) { snack(t('Sélectionne d’abord des tuiles ou des dessins (outil Sélection ou clic sur un dessin).'), 'INFO'); return; }
+    if (dsel.cards.size) {
+      const picked = c.cards.filter((k) => dsel.cards.has(k.id)), rest = c.cards.filter((k) => !dsel.cards.has(k.id));
+      c.cards = front ? rest.concat(picked) : picked.concat(rest);
+      // l'ordre des tuiles dans la page est leur ordre d'empilement (les calques de dessin ont leur propre z-index)
+      const firstOther = [...world.querySelectorAll('.card')].find((el) => !dsel.cards.has(el.dataset.id));
+      picked.forEach((k) => {
+        const el = cardElOf(k.id);
+        if (!el) return;
+        if (front || !firstOther) world.appendChild(el); else world.insertBefore(el, firstOther);
+      });
+    }
+    if (sh.length) {
+      const ids = new Set(sh.map((x) => x.id));
+      sh.forEach((x) => { x.z = front ? 'front' : 'back'; });
+      const rest = c.drawing.filter((x) => !ids.has(x.id));
+      c.drawing = front ? rest.concat(sh) : sh.concat(rest);
+    }
+    renderDrawing();
+    scheduleSave();
+  }
   function styleDrawSel(patch) {
     Object.assign(dstyle, patch); updateDrawBar();
     const sh = selShapes();
@@ -4918,6 +4961,7 @@
     else if (b.dataset.ds) styleDrawSel({ stroke: b.dataset.ds });
     else if ('df' in b.dataset) styleDrawSel({ fill: b.dataset.df });
     else if (b.dataset.dw) styleDrawSel({ sw: +b.dataset.dw });
+    else if (b.dataset.dorder) reorderSel(b.dataset.dorder === 'front');
     else if ('dclose' in b.dataset) toggleDrawBar(false);
   });
 
@@ -5003,8 +5047,9 @@
     }
     if (dtool === 'eraser') { ddrag = { mode: 'erase', before: drawJson(c) }; eraseAt(p); takeEvent(e); return; }
     if (dtool === 'text') { ddrag = { mode: 'text', p }; takeEvent(e); return; }
-    const cardEl = e.target.closest('.card');
-    const hit = cardEl ? null : hitShape(c.drawing, p.x, p.y, tol);
+    const frontHit = hitShape(c.drawing.filter(isFront), p.x, p.y, tol);
+    const cardEl = frontHit ? null : e.target.closest('.card');
+    const hit = frontHit || (cardEl ? null : hitShape(c.drawing, p.x, p.y, tol));
     if (dtool === 'select') {
       if (cardEl || hit) {
         const id = cardEl ? cardEl.dataset.id : hit.id, set = cardEl ? dsel.cards : dsel.shapes;
@@ -5128,9 +5173,9 @@
   viewport.addEventListener('dblclick', (e) => {
     const c = cur();
     if (!c || e.target.closest('#drawBar') || e.target.closest('.dl-text')) return;
-    if (!e.target.closest('.card') && ['pointer', 'select'].includes(dtool)) {
+    if (['pointer', 'select'].includes(dtool)) {
       const p = screenToWorld(e.clientX, e.clientY);
-      const hit = hitShape(c.drawing, p.x, p.y, 7 / c.view.z);
+      const hit = hitShape(c.drawing.filter(isFront), p.x, p.y, 7 / c.view.z) || (e.target.closest('.card') ? null : hitShape(c.drawing, p.x, p.y, 7 / c.view.z));
       if (hit) { e.preventDefault(); e.stopImmediatePropagation(); if (hit.t === 'text') editDrawText(hit, false); return; }
     }
     if (dtool !== 'pointer') { e.preventDefault(); e.stopImmediatePropagation(); } // pas de nouvelle note au double-clic
@@ -5161,6 +5206,7 @@
       if (dsel.shapes.size || dsel.cards.size) { clearDSel(); return; }
       if (dtool !== 'pointer') { setDrawTool('pointer'); return; }
     }
+    if ((e.key === ']' || e.key === '[') && (dsel.shapes.size || dsel.cards.size)) { e.preventDefault(); reorderSel(e.key === ']'); return; }
     if (drawBar.hidden) return;
     const tl = DRAW_TOOLS.find((x) => x[2] === e.key.toLowerCase());
     if (tl) { e.preventDefault(); setDrawTool(tl[0]); }
