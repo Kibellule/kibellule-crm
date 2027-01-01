@@ -28,7 +28,11 @@
     background: var(--bg); color: var(--text); overflow: hidden;
     font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  button, input, textarea { font: inherit; color: inherit; }
+  :root { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; } /* contrôles natifs (listes déroulantes, cases) aux couleurs du thème */
+  button, input, textarea, select { font: inherit; color: inherit; }
+  select { background-color: var(--panel); color: var(--text); }
+  option { background-color: var(--panel); color: var(--text); }
   button {
     background: transparent; border: 1px solid var(--border); border-radius: 6px;
     padding: 4px 9px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
@@ -36,6 +40,7 @@
   button:hover:not(:disabled) { background: var(--hover); }
   button:disabled { opacity: .35; cursor: default; }
   button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button.primary:hover:not(:disabled), button.active:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
   button.warn { color: var(--warn); }
   button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   button.icon { padding: 4px 6px; }
@@ -73,7 +78,7 @@
   .li-link .i { width: 12px; height: 12px; vertical-align: -1px; }
   .pin-mark { color: var(--accent); margin-right: 4px; }
   .pin-mark .i { width: 13px; height: 13px; vertical-align: -1px; fill: currentColor; }
-  .dlg select { width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+  .dlg select { width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
   #canvasList, #results { list-style: none; margin: 0; padding: 0 6px; overflow: auto; flex: 1; min-height: 0; }
   #canvasList li, #results li { padding: 7px 8px; border-radius: 6px; cursor: pointer; user-select: none; }
   #canvasList li { touch-action: pan-y; }
@@ -1042,6 +1047,10 @@
     "kDrive": "kDrive",
     "Photo ou document lu depuis kDrive": "Photo or document read from kDrive",
     "Astuce : double-clic sur le fond pour une note ; glisse-dépose ou colle (Ctrl+V) photos et liens.": "Tip: double-click the background for a note; drag and drop or paste (Ctrl+V) photos and links.",
+  });
+  Object.assign(EN, {
+    "Ajouter une tuile avec ces {n} documents": "Add a tile with these {n} documents",
+    "Ajouter une tuile avec ce document": "Add a tile with this document",
   });
   function tr(fr, p) { return t(fr, p); } // pour les fonctions où « t » désigne une variable locale
   function tooBigMsg(name, size) {
@@ -4467,6 +4476,11 @@
         if (bulk) {
           bulk.hidden = !sel.size;
           bulk.querySelector('.vb-n').textContent = t('{n} sélectionné(s)', { n: sel.size });
+        }
+        const tileBtn = m.querySelector('[data-v="tile"]');
+        if (tileBtn) {
+          const n = [...sel].filter((x) => state.vault[x]).length;
+          tileBtn.textContent = n ? t(n > 1 ? 'Ajouter une tuile avec ces {n} documents' : 'Ajouter une tuile avec ce document', { n }) : t('Ajouter une tuile Coffre au canvas');
           bulk.querySelector('select').innerHTML = '<option value="">' + esc(t('Déplacer vers…')) + '</option><option value="/">' + esc(t('Sans dossier')) + '</option>' +
             allVaultFolders().map((f) => '<option value="' + esc(f) + '">' + esc(f) + '</option>').join('') + '<option value="+">' + esc(t('+ Nouveau dossier…')) + '</option>';
         }
@@ -4554,7 +4568,13 @@
         const v = b.dataset.v;
         if (v === 'close') close(null);
         else if (v === 'ok') close([...chosen].filter((x) => state.vault[x]));
-        else if (v === 'tile') { close(null); addVaultCard(); }
+        else if (v === 'tile') {
+          // documents cochés : la tuile les reprend directement ; sinon, choix des documents
+          const ids = [...sel].filter((x) => state.vault[x]);
+          close(null);
+          if (ids.length) addCard({ type: 'vault', title: t('Documents'), docs: ids, w: 312, h: Math.min(456, 120 + ids.length * 34) });
+          else setTimeout(() => addVaultCard(), 0);
+        }
         else if (v === 'bulk-del') {
           if (!confirm(t('Supprimer définitivement {n} document(s) du coffre ? Les tuiles qui les listent afficheront « document supprimé ».', { n: sel.size }))) return;
           await deleteVaultDocs([...sel]);

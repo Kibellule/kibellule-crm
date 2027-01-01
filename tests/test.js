@@ -744,6 +744,27 @@ async function addTile(f, type) { await f.locator('#btnAdd').click(); await slee
     const z1 = await cb.locator('#zoomLbl').innerText();
     await cb.locator('#viewport').click({ position: { x: 900, y: 700 } }); await page.keyboard.press('f'); await sleep(300);
     ok((await cb.locator('#zoomLbl').innerText()) !== z1, 'touche F : tout afficher (' + z1 + ' → ' + (await cb.locator('#zoomLbl').innerText()) + ')');
+    // 1.6.1 : coffre → tuile avec les documents cochés ; listes déroulantes et bouton principal lisibles
+    await page.keyboard.press('k'); await sleep(500);
+    const items = cb.locator('.vault-item');
+    const nDocs = await items.count();
+    await items.nth(0).locator('.v-check').check();
+    if (nDocs > 1) await items.nth(1).locator('.v-check').check();
+    const want = Math.min(2, nDocs);
+    const tileLbl = await cb.locator('[data-v="tile"]').innerText();
+    ok(want === 0 || new RegExp(want > 1 ? 'ces ' + want + ' documents' : 'ce document').test(tileLbl), 'coffre : le bouton annonce les documents cochés (« ' + tileLbl + ' »)');
+    await cb.locator('[data-v="tile"]').hover(); await sleep(250);
+    const hov = await cb.locator('[data-v="tile"]').evaluate((el) => { const st = getComputedStyle(el), root = getComputedStyle(document.documentElement); return { bg: st.backgroundColor, color: st.color }; });
+    ok(hov.bg === 'rgb(123, 147, 255)', 'bouton principal survolé : il garde sa couleur d’accent (' + hov.bg + ', texte ' + hov.color + ')');
+    const nCardsV = await cb.evaluate(() => document.querySelectorAll('#world .card').length);
+    await cb.locator('[data-v="tile"]').click(); await sleep(600);
+    const vcard = await cb.evaluate(() => { const els = [...document.querySelectorAll('#world .card')]; const last = els[els.length - 1]; return { n: els.length, rows: last ? last.querySelectorAll('.vrow').length : 0 }; });
+    ok(want === 0 || (vcard.n === nCardsV + 1 && vcard.rows === want), 'coffre › « Ajouter une tuile » : tuile créée avec les ' + want + ' documents cochés (' + vcard.rows + ')');
+    await canvasMenu(cb, 'link'); await sleep(500);
+    const selStyle = await cb.locator('#modal select').first().evaluate((el) => { const st = getComputedStyle(el); return { bg: st.backgroundColor, color: st.color, scheme: getComputedStyle(document.documentElement).colorScheme }; });
+    ok(selStyle.scheme === 'dark' && selStyle.color === 'rgb(231, 233, 236)' && selStyle.bg === 'rgb(31, 34, 39)', 'thème sombre : liste déroulante « Lier ce canvas » claire sur fond sombre (' + JSON.stringify(selStyle) + ')');
+    await page.screenshot({ path: path.join(OUT, 'lier-sombre.png') });
+    await page.keyboard.press('Escape'); await sleep(300);
     // thème clair, fenêtre étroite
     await page.goto('about:blank');
     const pl = await b.newPage({ viewport: { width: 780, height: 800 } });

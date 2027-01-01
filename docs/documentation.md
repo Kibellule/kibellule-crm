@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.6.0
+- **Version actuelle** : 1.6.1
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -438,6 +438,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.6.1 | Corrections : listes déroulantes lisibles en thème sombre (ex. « Lier ce canvas »), boutons principaux qui gardent leur couleur au survol, coffre : « Ajouter une tuile » reprend directement les documents cochés |
 | 1.6.0 | **Nouvelle barre de Canvas**, d'après les principes de design d'Apple : trois groupes flottants en verre dépoli, noms affichés, grandes icônes au trait ; menu **＋ Ajouter** (types de tuile expliqués) ; menu **Canvas** (fond, tonalité, lien, magnétisme, exports, duplication, suppression à l'écart) ; zoom en bas à droite ; palette de dessin verticale aux réglages contextuels ; bulles d'aide avec raccourcis ; raccourcis N, Maj+D, K, F (pas de conflit avec ceux de SP) ; tutoriels mis à jour |
 | 1.5.0 | **Dessin sur le canvas** (flèches, cadres, formes, crayon, texte, gomme ; au-dessus ou sous les tuiles, premier plan / arrière-plan) et **outil Sélection** (tuiles et dessins déplacés ensemble) ; **tonalité du fond** claire, sombre ou auto par canvas ; kDrive : **dernier dossier retenu** ; exemple de dessin dans les tutoriels ; la tuile Coffre apparaît dans l’export JPG |
 | 1.4.1 | Fiabilité (pistes relevées par une relecture du code par d’autres IA, vérifiées une à une) : kDrive avec message clair pour un jeton refusé ou expiré, délai maximal de 20 s, limite de 25 Mo pour l’aperçu et le téléchargement, réponses inattendues rattrapées ; tags automatiques des tâches relus juste avant l’écriture (un tag ajouté entre-temps est gardé, rien si la tâche a changé de projet) ; messages de `plugin.js` en français et en anglais, selon la langue courante de SP |
@@ -461,7 +462,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.6.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.6.1 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
 - tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 26 tuiles enregistrées (dont une tuile Coffre par tutoriel) ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
@@ -474,6 +475,7 @@ Version 1.6.0 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - sauvegarde puis restauration dans une installation vierge : documents, dossier vide, liens et tuiles Coffre récupérés, documents d'exemple non dupliqués ;
 - paiements partiels : ancienne facture « Payée » reprise comme réglée, acompte de 600 sur 1 800 (Partiellement payée, reste dû 1 200), tableau de bord recalculé, « Tout payé », suppression d'un règlement ;
 - `plugin.js` : messages qui suivent la langue de SP, kDrive sans jeton / jeton refusé / sans réponse / fichier trop lourd (annoncé ou non) / réponse illisible, fichier abîmé au téléchargement, tags automatiques (tag ajouté entre-temps gardé, tâche changée de projet ignorée, seconde tentative) ;
+- 1.6.1 : tuile Coffre créée depuis les documents cochés, bouton principal survolé, liste déroulante en thème sombre ;
 - barre 1.6.0 : groupes et noms visibles, anciens boutons retirés, bulle d'aide avec raccourci, touche N et menu Ajouter (6 types, ajout, fermeture, Échap), menu Canvas (toutes les entrées, magnétisme enregistré, duplication), Maj+D et réglages contextuels de la palette, Échap en deux temps, touches K et F, fenêtre étroite (noms repliés, une seule ligne) en thème clair, menus traduits en anglais ;
 - dessin : plans par défaut (flèche dessus, cadre dessous), flèche prise par un clic sur une tuile, touche [ et bouton Premier plan, tuile passée derrière les autres ; notes posées, flèche tracée par-dessus une tuile sans la déplacer, cadre, crayon simplifié, texte, annuler / refaire, sélection au rectangle (tuile + cadre), déplacement d’un bloc, éléments non sélectionnés immobiles, cadre déplacé seul avec l’outil normal, vue toujours déplaçable, gomme, Suppr et Ctrl+Z ; tonalité claire / sombre (fond, encre), fond Nature sombre ; rechargement ; export JPG ; export et réimport Markdown ; kDrive rouvert dans le dernier dossier, retour à la racine s’il a disparu ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
