@@ -72,6 +72,14 @@
           '> Une citation\n\n' +
           '- [x] Une case cochée\n' +
           '- [ ] Une case à cocher : clique dessus !' },
+        { type: 'board', color: 'grey', title: 'De l’idée à l’action', dark: false, x: 456, y: 1296, w: 336, h: 216, shapes: [
+          { id: 'b1', t: 'rect', x: 0, y: 0, w: 150, h: 70, stroke: '#1e1e1e', sw: 3, fill: '#ffec99' },
+          { id: 'b2', t: 'text', x: 22, y: 20, text: 'Idée', stroke: '#1e1e1e', fs: 22 },
+          { id: 'b3', t: 'arrow', x1: 165, y1: 35, x2: 265, y2: 35, stroke: '#1971c2', sw: 3 },
+          { id: 'b4', t: 'ellipse', x: 280, y: -5, w: 150, h: 80, stroke: '#2f9e44', sw: 3, fill: '#b2f2bb' },
+          { id: 'b5', t: 'text', x: 312, y: 20, text: 'Action', stroke: '#1e1e1e', fs: 22 },
+          { id: 'b6', t: 'pen', pts: [[20, 110], [60, 95], [100, 120], [140, 100], [180, 118], [220, 98], [260, 116]], stroke: '#e03131', sw: 3 },
+        ] },
         { type: 'vault', color: 'brown', title: 'Coffre à MD', docs: [a.vaultDoc], x: 48, y: 1296, w: 384, h: 168 },
         { type: 'link', color: 'cyan', url: 'https://super-productivity.com/', title: 'Super Productivity', x: 456, y: 864, w: 336, h: 192,
           description: 'Une tuile **lien**. Au survol, l’icône appareil photo capture le site (service WordPress mShots, ton accord est demandé avant).' },
@@ -92,6 +100,7 @@
           '- Ajoute une tuile avec les boutons, en glissant un fichier ou en collant (Ctrl+V)\n' +
           '- Ctrl + molette pour zoomer, l’aimant pour aligner sur la grille\n' +
           '- **Fond** : celui-ci est « Nature »\n' +
+          '- **🖊 Tableau** : formes, flèches, texte et dessin à main levée, fond blanc ou foncé\n' +
           '- **Lier** (icône chaîne) : rattache un canvas à un client ou un projet\n' +
           '- Ctrl+Z / Ctrl+Maj+Z : annuler, refaire\n' +
           '- **Exporter** en JPG ou Markdown, **Sauvegarde** en bas de la liste' },
@@ -145,6 +154,14 @@
           '> A quote\n\n' +
           '- [x] A checked box\n' +
           '- [ ] A checkbox: click it!' },
+        { type: 'board', color: 'grey', title: 'From idea to action', dark: false, x: 456, y: 1296, w: 336, h: 216, shapes: [
+          { id: 'b1', t: 'rect', x: 0, y: 0, w: 150, h: 70, stroke: '#1e1e1e', sw: 3, fill: '#ffec99' },
+          { id: 'b2', t: 'text', x: 22, y: 20, text: 'Idea', stroke: '#1e1e1e', fs: 22 },
+          { id: 'b3', t: 'arrow', x1: 165, y1: 35, x2: 265, y2: 35, stroke: '#1971c2', sw: 3 },
+          { id: 'b4', t: 'ellipse', x: 280, y: -5, w: 150, h: 80, stroke: '#2f9e44', sw: 3, fill: '#b2f2bb' },
+          { id: 'b5', t: 'text', x: 312, y: 20, text: 'Action', stroke: '#1e1e1e', fs: 22 },
+          { id: 'b6', t: 'pen', pts: [[20, 110], [60, 95], [100, 120], [140, 100], [180, 118], [220, 98], [260, 116]], stroke: '#e03131', sw: 3 },
+        ] },
         { type: 'vault', color: 'brown', title: 'MD vault', docs: [a.vaultDoc], x: 48, y: 1296, w: 384, h: 168 },
         { type: 'link', color: 'cyan', url: 'https://super-productivity.com/', title: 'Super Productivity', x: 456, y: 864, w: 336, h: 192,
           description: 'A **link** tile. On hover, the camera icon captures the site (WordPress mShots service, your consent is asked first).' },
@@ -165,6 +182,7 @@
           '- Add a tile with the buttons, by dropping a file or by pasting (Ctrl+V)\n' +
           '- Ctrl + wheel to zoom, the magnet to align to the grid\n' +
           '- **Background**: this one is “Abstract”\n' +
+          '- **🖊 Board**: shapes, arrows, text and freehand drawing, white or dark background\n' +
           '- **Link** (chain icon): attach a canvas to a client or a project\n' +
           '- Ctrl+Z / Ctrl+Shift+Z: undo, redo\n' +
           '- **Export** as JPG or Markdown, **Backup** at the bottom of the list' },

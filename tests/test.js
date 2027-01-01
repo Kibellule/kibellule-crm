@@ -64,7 +64,7 @@ async function appFrame(page, title) {
   ok(imgs.length === 2 && imgs.every((w) => w > 0), 'photos affichées ' + imgs);
   await page.screenshot({ path: path.join(OUT, 'tuto-fr.png') }); ok(await cv.evaluate(() => document.querySelector('#backupHint').hidden), 'pas de rappel de sauvegarde au premier lancement'); await cv.click('#btnFit'); await sleep(500); await page.screenshot({ path: path.join(OUT, 'tuto-fr-fit.png') });
   const st = await page.evaluate(() => { const k = Object.keys(STORE); return { canvas: k.filter((x) => x.startsWith('canvas_')).length, card: k.filter((x) => x.startsWith('card_') && STORE[x]).length, asset: k.filter((x) => x.startsWith('asset_') && STORE[x]).length, idx: JSON.parse(STORE.index) }; });
-  ok(st.canvas === 2 && st.card === 26, 'stockage : ' + st.canvas + ' canvas, ' + st.card + ' tuiles, ' + st.asset + ' clés de fichiers');
+  ok(st.canvas === 2 && st.card === 28, 'stockage : ' + st.canvas + ' canvas, ' + st.card + ' tuiles, ' + st.asset + ' clés de fichiers');
   ok(st.idx.settings.tutorialsDone === true, 'réglage tutorialsDone enregistré');
   const pinned = await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('canvas_')).map((k) => JSON.parse(STORE[k])).filter((m) => m.pinned).length);
   ok(pinned === 2, 'les deux tutoriels épinglés');
@@ -517,6 +517,99 @@ async function appFrame(page, title) {
     await sleep(2000);
     up = await page.evaluate(() => window.UPDATES);
     ok(up.length === 1 && up[0].id === 'k3', 'tâche pas encore visible : ajoutée à la seconde tentative');
+  }
+  // 1.5.0 : tableau blanc
+  {
+    await start(page, 'fr', true);
+    await page.evaluate(() => openMenu('Canvas')); await sleep(4000);
+    const cvb = await appFrame(page, 'Canvas');
+    const nCards0 = await cvb.evaluate(() => document.querySelectorAll('#world .card').length);
+    await cvb.locator('[data-add="board"]').click(); await sleep(500);
+    ok(await cvb.locator('.board-ed').isVisible(), 'bouton Tableau : l’éditeur plein écran s’ouvre');
+    ok((await cvb.locator('.bd-tools button.on').getAttribute('data-tool')) === 'pen', 'tableau vide : le crayon est sélectionné');
+    const box = await cvb.locator('.bd-svg').boundingBox();
+    const X = (x) => box.x + x, Y = (y) => box.y + y;
+    const dragLine = async (pts) => { await page.mouse.move(X(pts[0][0]), Y(pts[0][1])); await page.mouse.down(); for (const [x, y] of pts.slice(1)) await page.mouse.move(X(x), Y(y)); await page.mouse.up(); await sleep(150); };
+    const card = () => page.evaluate(() => { const k = Object.keys(STORE).filter((x) => x.startsWith('card_') && STORE[x]).map((x) => JSON.parse(STORE[x])).find((c) => c.type === 'board' && !c.tuto); return k || null; });
+    const shapesNow = async () => { await sleep(1300); const k = await card(); return k ? k.shapes : []; };
+    // crayon : 60 points, tracé simplifié
+    const wave = Array.from({ length: 60 }, (_, i) => [300 + i * 6, 420 + Math.round(Math.sin(i / 5) * 40)]);
+    await dragLine(wave);
+    let sh = await shapesNow();
+    ok(sh.length === 1 && sh[0].t === 'pen' && sh[0].pts.length < 60 && sh[0].pts.length > 3, 'crayon : tracé enregistré et simplifié (' + (sh[0] && sh[0].pts.length) + ' points au lieu de 60)');
+    // rectangle + remplissage
+    await page.keyboard.press('r');
+    await dragLine([[420, 200], [520, 250], [600, 290]]);
+    await cvb.locator('[data-fill="#a5d8ff"]').click();
+    sh = await shapesNow();
+    const rect = sh.find((x) => x.t === 'rect');
+    ok(rect && rect.w === 180 && rect.h === 90 && rect.fill === '#a5d8ff', 'rectangle 180 × 90 dessiné puis rempli en bleu');
+    // flèche, losange, ellipse, ligne
+    await page.keyboard.press('a'); await dragLine([[620, 245], [700, 245], [760, 245]]);
+    await page.keyboard.press('d'); await dragLine([[780, 200], [860, 260], [900, 290]]);
+    await page.keyboard.press('o'); await dragLine([[950, 200], [1020, 250], [1060, 290]]);
+    await page.keyboard.press('l'); await dragLine([[420, 330], [800, 330]]);
+    // texte (contient « --> » pour tester l'export Markdown)
+    await page.keyboard.press('t'); await page.mouse.click(X(430), Y(225)); await sleep(200);
+    await page.keyboard.type('Idée --> Action'); await page.keyboard.press('Control+Enter');
+    sh = await shapesNow();
+    const types = sh.map((x) => x.t).sort().join(',');
+    ok(types === 'arrow,diamond,ellipse,line,pen,rect,text', 'formes créées : ' + types);
+    ok(sh.find((x) => x.t === 'text').text === 'Idée --> Action', 'texte saisi sur le tableau');
+    // annuler / refaire
+    await cvb.locator('.bd-svg').focus();
+    await page.keyboard.press('Control+z'); sh = await shapesNow();
+    ok(!sh.some((x) => x.t === 'text'), 'Ctrl+Z : le texte disparaît');
+    await page.keyboard.press('Control+Shift+z'); sh = await shapesNow();
+    ok(sh.some((x) => x.t === 'text'), 'Ctrl+Maj+Z : le texte revient');
+    // déplacer le losange avec l'outil de sélection
+    await page.keyboard.press('v');
+    const dia0 = sh.find((x) => x.t === 'diamond');
+    await dragLine([[840, 203], [860, 230], [880, 263]]);
+    sh = await shapesNow();
+    const dia1 = sh.find((x) => x.t === 'diamond');
+    ok(dia1.x === dia0.x + 40 && dia1.y === dia0.y + 60, 'sélection : le losange a été déplacé de 40 × 60');
+    // gomme sur la ligne
+    await page.keyboard.press('e'); await dragLine([[600, 310], [600, 330], [600, 350]]);
+    sh = await shapesNow();
+    ok(!sh.some((x) => x.t === 'line'), 'gomme : la ligne est effacée');
+    await page.screenshot({ path: path.join(OUT, 'tableau-clair.png') });
+    // fond foncé
+    await cvb.locator('[data-bd="dark"]').click(); await sleep(1300);
+    ok(await cvb.locator('.board-ed.dark').count() === 1 && (await card()).dark === true, 'fond foncé : activé et enregistré');
+    const inkDark = await cvb.locator('.bd-world path').first().getAttribute('stroke');
+    ok(inkDark === '#e9ecef', 'fond foncé : l’encre noire est affichée claire');
+    await page.screenshot({ path: path.join(OUT, 'tableau-fonce.png') });
+    await cvb.locator('.bd-title').fill('Atelier cadrage');
+    await page.keyboard.press('Escape');
+    await cvb.locator('[data-bd="close"]').click().catch(() => {}); await sleep(600);
+    ok(await cvb.evaluate(() => document.querySelector('#modal').hidden), 'Fermer : retour au canvas');
+    const tile = cvb.locator('.card-board', { hasText: 'Atelier cadrage' }).first();
+    ok((await tile.locator('.board-prev.dark svg *').count()) > 5 && (await tile.locator('.card-label').innerText()).includes('Atelier cadrage'), 'tuile : aperçu du dessin (fond foncé) et titre');
+    ok((await cvb.evaluate(() => document.querySelectorAll('#world .card').length)) === nCards0 + 1, 'une seule tuile ajoutée');
+    await tile.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(OUT, 'tableau-tuile.png') });
+    // recherche
+    await cvb.locator('#search').fill('Action'); await sleep(400);
+    ok(/Atelier cadrage/.test(await cvb.locator('#results').innerText()), 'recherche : le texte du tableau est trouvé');
+    await cvb.locator('#search').fill('');
+    // export JPG
+    await cvb.locator('#btnExport').click(); await cvb.locator('#popover [data-v="jpg"]').click();
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), cvb.locator('#modal button[type="submit"]').click()]);
+    const jpgPath = path.join(OUT, 'export-avec-tableau.jpg'); await dl.saveAs(jpgPath);
+    const jpg = require('fs').readFileSync(jpgPath);
+    ok(jpg.length > 20000 && jpg[0] === 0xff && jpg[1] === 0xd8, 'export JPG du canvas avec le tableau (' + Math.round(jpg.length / 1024) + ' Ko)');
+    // export Markdown puis réimport
+    await sleep(800);
+    await cvb.locator('#btnExport').click(); await cvb.locator('#popover [data-v="md"]').click();
+    await cvb.locator('#modal button[type="submit"]').click(); await sleep(1500);
+    const md = await page.evaluate(() => window.LAST_DOWNLOAD.text);
+    const boardLine = md.split('\n').find((l) => l.startsWith('<!-- canvas-card ') && l.includes('"board"')) || '';
+    ok(boardLine && !boardLine.slice(17, -4).includes('-->'), 'export Markdown : tableau inclus, « --> » du texte échappé');
+    await cvb.locator('#fileMd').setInputFiles({ name: 'reimport.md', mimeType: 'text/markdown', buffer: Buffer.from(md) });
+    await sleep(2500);
+    const boards = await page.evaluate(() => Object.keys(STORE).filter((x) => x.startsWith('card_') && STORE[x]).map((x) => JSON.parse(STORE[x])).filter((c) => c.type === 'board' && c.title === 'Atelier cadrage'));
+    ok(boards.length === 2 && boards[1].shapes.length === boards[0].shapes.length && boards[1].dark && boards.some((b) => b.shapes.some((x) => x.text === 'Idée --> Action')) && boards.every((b) => b.dark),
+      'réimport Markdown : tableau identique (' + boards.map((b) => b.shapes.length).join(' / ') + ' formes)');
   }
   console.log(fails ? fails + ' échec(s)' : 'TOUT OK');
   await b.close();

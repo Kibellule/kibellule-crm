@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.4.1
+- **Version actuelle** : 1.5.0
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -53,7 +53,7 @@ Contenu du ZIP :
 - **Choix de la partie affichée** : les entrées de menu CRM et Canvas appellent `showIndexHtmlAsView()` après avoir noté la vue demandée. Si l'interface est déjà affichée, SP ne la recharge pas (même route : vérifié dans `plugin-index.component.ts`). La page d'accueil interroge donc `plugin.js` (message `takePendingView`) toutes les 0,4 s tant qu'elle est visible. La dernière vue est mémorisée sur l'appareil.
 - **CRM ↔ Canvas** : la passerelle non officielle `window.__spPluginBridge` n'existe plus. Les deux parties partagent maintenant les mêmes données : `plugin.js` lit et crée les canvas (`canvasList`, `canvasCreate`), et la page d'accueil bascule sur Canvas pour ouvrir le canvas demandé.
 - Les clés de stockage des deux parties ne se chevauchent pas (CRM : `settings`, `projectTags`, `co_`, `ct_`, `op_`, `ix_` ; Canvas : `index`, `canvas_`, `card_`, `asset_`, `vault_`).
-- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.4.0 fait environ 650 Ko, images des tutoriels comprises.
+- **Taille** : SP refuse un `index.html` de plus de **1 Mo** (`MAX_PLUGIN_INDEX_HTML_SIZE`). La version 1.5.0 fait environ 690 Ko, images des tutoriels comprises.
 
 ---
 
@@ -228,6 +228,16 @@ Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), affiche
 - Ajout par boutons, **glisser-déposer** ou **coller** (photos, fichiers, liens, texte).
 - **Cliquer-glisser une photo** déplace sa tuile ; un simple clic l'affiche en plein écran.
 - **Molette** : maintenir le bouton central et bouger la souris déplace la vue. Le clic molette ne colle rien dans le canvas (sous Linux, il collait la dernière sélection) ; dans un champ de texte, il colle normalement.
+
+#### Tableau blanc
+- Bouton **🖊 Tableau** : ajoute une tuile « Tableau blanc » et ouvre l'éditeur **en plein écran**. Sur le canvas, la tuile montre un aperçu du dessin ; un clic (ou Modifier) rouvre l'éditeur.
+- **Outils** (raccourci entre parenthèses) : sélectionner et déplacer (V), rectangle (R), losange (D), ellipse (O), flèche (A), ligne (L), crayon à main levée (P), texte (T), gomme (E), déplacer la vue (H, Espace ou bouton du milieu). Maj : carré, cercle, lignes à 45°. Double-clic avec l'outil de sélection : écrire un texte.
+- **Réglages** : couleur du trait (5 couleurs + autre couleur), remplissage (transparent + 4 teintes), épaisseur (fin, moyen, épais ; pour un texte : sa taille). Ils s'appliquent aussi à la forme sélectionnée.
+- Sélection : déplacer, poignée de redimensionnement (extrémités pour une ligne ou une flèche), Suppr pour effacer. Zoom (Ctrl + molette, boutons), « tout afficher », annuler / refaire (Ctrl+Z, Ctrl+Maj+Z).
+- **Fond blanc ou gris foncé** par tableau : en fond foncé, l'encre noire est affichée claire et les remplissages en teintes sombres.
+- Le dessin est enregistré **en formes** (vectoriel) dans la tuile : léger pour la synchronisation, net à tous les zooms. Les tracés à main levée sont simplifiés ; au-delà d'environ 200 Ko, le tableau est plein (message).
+- Inclus dans l'**export JPG**, l'**export Markdown** (réimport à l'identique), la **sauvegarde** et la **recherche** (textes du tableau).
+- Tactile et stylet : gérés par les événements « pointer » (non essayés sur un vrai écran tactile).
 
 #### Coffre à MD
 - Bouton **🗄 Coffre** : tous tes documents Markdown, rangés dans le plugin et **synchronisés** sur tous tes appareils (une clé par document, `vault_<id>` ; les dossiers vides dans `vaultmeta`).
@@ -414,6 +424,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.5.0 | **Tableau blanc** dans Canvas (idée venue du tableau blanc de kMeet, réalisé sans en reprendre le code ni l’apparence) : tuile ouverte en plein écran, formes, flèches, lignes, crayon, texte, gomme, sélection et redimensionnement, couleurs, remplissage, épaisseur, zoom, annuler / refaire, fond blanc ou gris foncé ; inclus dans les exports, la sauvegarde et la recherche ; tableau d’exemple dans les tutoriels ; la tuile Coffre apparaît enfin dans l’export JPG |
 | 1.4.1 | Fiabilité (pistes relevées par une relecture du code par d’autres IA, vérifiées une à une) : kDrive avec message clair pour un jeton refusé ou expiré, délai maximal de 20 s, limite de 25 Mo pour l’aperçu et le téléchargement, réponses inattendues rattrapées ; tags automatiques des tâches relus juste avant l’écriture (un tag ajouté entre-temps est gardé, rien si la tâche a changé de projet) ; messages de `plugin.js` en français et en anglais, selon la langue courante de SP |
 | 1.4.0 | **Paiements partiels** des factures (CRM) : règlements par facture (date, montant), « + Règlement » et « Tout payé », statut calculé Envoyée / Partiellement payée / Payée, reste dû réel au tableau de bord et dans l’opportunité ; reprise automatique des factures « Payées » ; suggestion d’un utilisateur sur GitHub |
 | 1.3.0 | **Barre de mise en forme Markdown** (coffre et tuiles Note) ; **liens entre documents** `[[…]]` (choix du document, navigation avec retour, liens absents barrés et création, documents qui pointent ici, mise à jour au renommage, liens Obsidian) ; restauration d’une sauvegarde sans doublon des documents identiques |
@@ -435,7 +446,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.4.1 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.5.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
 - tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 26 tuiles enregistrées (dont une tuile Coffre par tutoriel) ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
@@ -448,6 +459,7 @@ Version 1.4.1 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - sauvegarde puis restauration dans une installation vierge : documents, dossier vide, liens et tuiles Coffre récupérés, documents d'exemple non dupliqués ;
 - paiements partiels : ancienne facture « Payée » reprise comme réglée, acompte de 600 sur 1 800 (Partiellement payée, reste dû 1 200), tableau de bord recalculé, « Tout payé », suppression d'un règlement ;
 - `plugin.js` : messages qui suivent la langue de SP, kDrive sans jeton / jeton refusé / sans réponse / fichier trop lourd (annoncé ou non) / réponse illisible, fichier abîmé au téléchargement, tags automatiques (tag ajouté entre-temps gardé, tâche changée de projet ignorée, seconde tentative) ;
+- tableau blanc : ouverture, crayon (tracé simplifié), rectangle, remplissage, flèche, losange, ellipse, ligne, texte, annuler / refaire, déplacement, gomme, fond foncé (encre claire), aperçu de la tuile, recherche, export JPG, export Markdown avec « --> » dans un texte, réimport identique ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
 
 Les tests des versions précédentes de chaque partie restent valables pour leurs fonctions (code repris tel quel).
