@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.6.1
+- **Version actuelle** : 1.7.0
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -239,6 +239,16 @@ Outils au survol d'une tuile : couleur (13 couleurs + **transparente**), affiche
 - **Cliquer-glisser une photo** déplace sa tuile ; un simple clic l'affiche en plein écran.
 - **Molette** : maintenir le bouton central et bouger la souris déplace la vue. Le clic molette ne colle rien dans le canvas (sous Linux, il collait la dernière sélection) ; dans un champ de texte, il colle normalement.
 
+#### Modèles de canvas (1.7.0)
+- Un **modèle** est un canvas ordinaire marqué comme modèle : il se modifie comme les autres et se range dans la section **🧩 Modèles** de la liste de gauche (repliable ; survol : « nouveau canvas depuis ce modèle », « dupliquer »).
+- **Créer depuis un modèle** : « + Nouveau » propose « Partir de » (canvas vierge ou un modèle ; titre vide = nom du modèle), ou menu **Canvas › Nouveau canvas depuis ce modèle** quand le modèle est ouvert. Sont copiés : tuiles, dessins, fond, tonalité, vue. Ne sont pas copiés : lien client ou projet, épinglage, dossier. Les canvas déjà créés ne changent pas si le modèle est modifié.
+- **Enregistrer comme modèle** (menu Canvas d'un canvas ordinaire) : crée une **copie** rangée dans « Modèles » ; le canvas d'origine ne change pas. **Ne plus en faire un modèle** (menu Canvas d'un modèle) : il redevient un canvas ordinaire.
+- **Depuis la fiche client du CRM** : « + Canvas » propose « Partir de » ; le canvas est créé par `plugin.js` avec les tuiles et dessins du modèle (clés `card_…` et `draw_…` copiées, méta écrite en dernier) et **lié au client**.
+- **Modèles fournis** (une seule fois, dans la langue de SP, réglage synchronisé `templatesSeeded`) : Présentation de projet, Charte graphique, Séance de coaching (Project presentation, Brand guidelines, Coaching session). Modifiables ou supprimables.
+- **Partager un modèle** : menu Canvas › **Exporter le modèle (.md)** ; le fichier porte `"template":true` dans `canvas-settings`, et **Importer** le range directement dans « Modèles » (photos comprises, intégrées au fichier).
+- Photos : partagées entre un modèle et ses copies. Le nettoyage automatique vérifie tous les canvas, modèles compris, avant d'effacer une image.
+- Pas de champs à remplir automatiquement (`{client}`, `{date}`) : non retenu.
+
 #### Dessin sur le canvas
 - Bouton **✏️ Dessiner** (Maj+D) : ouvre la **palette verticale** à gauche (outils, puis « Terminé »). Couleurs, remplissage, épaisseur et position n'apparaissent que quand ils servent : outil de forme actif ou sélection. Les dessins se posent **directement sur le canvas** : flèches entre des notes ou des photos, cadres autour d'un groupe de tuiles, etc.
 - **Outils** (raccourci entre parenthèses, palette ouverte) : normal (Échap, qui ferme ensuite la palette), sélection (V), cadre (R), losange (D), ellipse (O), flèche (A), ligne (L), crayon à main levée (P), texte (T), gomme (E). Maj : carré, cercle, lignes à 45°.
@@ -438,6 +448,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.7.0 | **Modèles de canvas** : section « Modèles », création depuis un modèle (« + Nouveau », menu Canvas, **fiche client du CRM**), « Enregistrer comme modèle », export / import d'un modèle, **3 modèles fournis** (présentation de projet, charte graphique, séance de coaching) ; la liste de gauche n'est plus réécrite sans changement (un clic pouvait être perdu pendant un enregistrement) |
 | 1.6.1 | Corrections : listes déroulantes lisibles en thème sombre (ex. « Lier ce canvas »), boutons principaux qui gardent leur couleur au survol, coffre : « Ajouter une tuile » reprend directement les documents cochés |
 | 1.6.0 | **Nouvelle barre de Canvas**, d'après les principes de design d'Apple : trois groupes flottants en verre dépoli, noms affichés, grandes icônes au trait ; menu **＋ Ajouter** (types de tuile expliqués) ; menu **Canvas** (fond, tonalité, lien, magnétisme, exports, duplication, suppression à l'écart) ; zoom en bas à droite ; palette de dessin verticale aux réglages contextuels ; bulles d'aide avec raccourcis ; raccourcis N, Maj+D, K, F (pas de conflit avec ceux de SP) ; tutoriels mis à jour |
 | 1.5.0 | **Dessin sur le canvas** (flèches, cadres, formes, crayon, texte, gomme ; au-dessus ou sous les tuiles, premier plan / arrière-plan) et **outil Sélection** (tuiles et dessins déplacés ensemble) ; **tonalité du fond** claire, sombre ou auto par canvas ; kDrive : **dernier dossier retenu** ; exemple de dessin dans les tutoriels ; la tuile Coffre apparaît dans l’export JPG |
@@ -462,7 +473,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.6.1 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.7.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
 - tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 26 tuiles enregistrées (dont une tuile Coffre par tutoriel) ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
@@ -475,6 +486,7 @@ Version 1.6.1 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - sauvegarde puis restauration dans une installation vierge : documents, dossier vide, liens et tuiles Coffre récupérés, documents d'exemple non dupliqués ;
 - paiements partiels : ancienne facture « Payée » reprise comme réglée, acompte de 600 sur 1 800 (Partiellement payée, reste dû 1 200), tableau de bord recalculé, « Tout payé », suppression d'un règlement ;
 - `plugin.js` : messages qui suivent la langue de SP, kDrive sans jeton / jeton refusé / sans réponse / fichier trop lourd (annoncé ou non) / réponse illisible, fichier abîmé au téléchargement, tags automatiques (tag ajouté entre-temps gardé, tâche changée de projet ignorée, seconde tentative) ;
+- modèles 1.7.0 : 3 modèles fournis (FR et EN), tutoriel ouvert en premier, section repliée puis dépliée, « + Nouveau » depuis un modèle (6 tuiles, 3 dessins, modèle intact), renommage indépendant, « Enregistrer comme modèle », menu d'un modèle, export puis import dans « Modèles », « Ne plus en faire un modèle », fiche client › + Canvas depuis un modèle (lié au client, tuiles et dessins copiés, Canvas ouvert) ;
 - 1.6.1 : tuile Coffre créée depuis les documents cochés, bouton principal survolé, liste déroulante en thème sombre ;
 - barre 1.6.0 : groupes et noms visibles, anciens boutons retirés, bulle d'aide avec raccourci, touche N et menu Ajouter (6 types, ajout, fermeture, Échap), menu Canvas (toutes les entrées, magnétisme enregistré, duplication), Maj+D et réglages contextuels de la palette, Échap en deux temps, touches K et F, fenêtre étroite (noms repliés, une seule ligne) en thème clair, menus traduits en anglais ;
 - dessin : plans par défaut (flèche dessus, cadre dessous), flèche prise par un clic sur une tuile, touche [ et bouton Premier plan, tuile passée derrière les autres ; notes posées, flèche tracée par-dessus une tuile sans la déplacer, cadre, crayon simplifié, texte, annuler / refaire, sélection au rectangle (tuile + cadre), déplacement d’un bloc, éléments non sélectionnés immobiles, cadre déplacé seul avec l’outil normal, vue toujours déplaçable, gomme, Suppr et Ctrl+Z ; tonalité claire / sombre (fond, encre), fond Nature sombre ; rechargement ; export JPG ; export et réimport Markdown ; kDrive rouvert dans le dernier dossier, retour à la racine s’il a disparu ;

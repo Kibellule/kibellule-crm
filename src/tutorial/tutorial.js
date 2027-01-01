@@ -99,6 +99,7 @@
           '- Menu **Canvas** (en haut à droite) : fond (celui-ci est « Nature »), tonalité claire ou sombre, lien vers un client ou un projet, magnétisme, export JPG ou Markdown\n' +
           '- **✏️ Dessiner** (Maj+D) : flèches, cadres, formes et textes ; outil **Sélection** pour déplacer tuiles et dessins ensemble\n' +
           '- Ctrl+Z / Ctrl+Maj+Z : annuler, refaire\n' +
+          '- **🧩 Modèles** (liste à gauche) : des canvas prêts à reprendre avec « + Nouveau » ; menu Canvas › Enregistrer comme modèle\n' +
           '- Survole un bouton : son nom et son raccourci s’affichent\n' +
           '- **Sauvegarde** de tous les canvas : en bas de la liste' },
       ],
@@ -178,6 +179,7 @@
           '- **Canvas** menu (top right): background (this one is “Abstract”), light or dark tone, link to a client or a project, snap to grid, JPG or Markdown export\n' +
           '- **✏️ Draw** (Shift+D): arrows, frames, shapes and text; **Select** tool to move tiles and drawings together\n' +
           '- Ctrl+Z / Ctrl+Shift+Z: undo, redo\n' +
+          '- **🧩 Templates** (list on the left): ready-made canvases to start from with “+ New”; Canvas menu › Save as template\n' +
           '- Hover a button to see its name and shortcut\n' +
           '- **Backup** of all canvases: at the bottom of the list' },
       ],
@@ -214,4 +216,116 @@
     state.index.settings.tutorialsDone = true;
     await saveIndex();
     return made;
+  }
+
+  /* ================= Modèles fournis (1.7.0) =================
+     Trois modèles de départ, dans la langue de SP, créés une seule fois (réglage synchronisé « templatesSeeded »).
+     Ce sont des modèles ordinaires : l'utilisateur peut les modifier, les renommer ou les supprimer. */
+  const STARTER_TEMPLATES = {
+    fr: [
+      { title: 'Présentation de projet', cards: [
+        { type: 'note', color: 'yellow', x: 48, y: 48, w: 456, h: 264, content: '# Nom du projet\n\n**Client :** …\n**Date :** …\n\n## Contexte\nPourquoi ce projet ? Quelle est la situation de départ ?' },
+        { type: 'list', color: 'green', title: 'Objectifs', x: 552, y: 48, w: 384, h: 264, items: [{ text: 'Objectif 1 : …' }, { text: 'Objectif 2 : …' }, { text: 'Objectif 3 : …' }] },
+        { type: 'note', color: 'orange', x: 984, y: 48, w: 336, h: 264, content: '## Budget\n- Poste 1 : … €\n- Poste 2 : … €\n\n**Total :** … €' },
+        { type: 'note', color: 'blue', x: 48, y: 360, w: 456, h: 240, content: '## Livrables\n- Livrable 1\n- Livrable 2\n- Livrable 3' },
+        { type: 'list', color: 'purple', title: 'Étapes', x: 552, y: 360, w: 384, h: 240, items: [{ text: 'Cadrage' }, { text: 'Conception' }, { text: 'Production' }, { text: 'Livraison' }] },
+        { type: 'note', color: 'pink', x: 984, y: 360, w: 336, h: 240, content: '## Prochaines étapes\n- [ ] Valider le devis\n- [ ] Planifier le lancement' },
+      ], drawing: [
+        { t: 'rect', x: 528, y: 24, w: 432, h: 600, stroke: '#1c7ed6', sw: 3 },
+        { t: 'text', x: 540, y: -14, text: 'Le cœur du projet', stroke: '#1c7ed6', fs: 22 },
+        { t: 'arrow', x1: 940, y1: 480, x2: 978, y2: 480, stroke: '#f08c00', sw: 3 },
+      ] },
+      { title: 'Charte graphique', cards: [
+        { type: 'note', color: 'yellow', x: 48, y: 48, w: 408, h: 288, content: '# Charte graphique\n\n**Client :** …\n**Version :** 1.0\n\nLes règles d’utilisation de l’identité visuelle.' },
+        { type: 'note', color: 'blue', x: 504, y: 48, w: 408, h: 288, content: '## Logo\n- Version principale\n- Version monochrome\n- Zone de protection : …\n- Taille minimale : …\n\nGlisse ici les fichiers du logo.' },
+        { type: 'note', color: 'purple', x: 960, y: 48, w: 408, h: 288, content: '## Typographies\n- Titres : **…** (gras)\n- Texte courant : …\n- Tailles : titres 32 px, texte 16 px' },
+        { type: 'note', color: 'grey', x: 48, y: 384, w: 864, h: 216, content: '## Couleurs\nPrincipale **#1C7ED6** · Secondaire **#F08C00** · Accent **#2F9E44** · Fond **#F3F4F6**\n\nRemplace les codes et les pastilles (outil Dessiner) par ceux de ta charte.' },
+        { type: 'list', color: 'green', title: 'À faire / À éviter', x: 960, y: 384, w: 408, h: 216, items: [{ text: '✅ Respecter la zone de protection' }, { text: '✅ Utiliser les couleurs de la charte' }, { text: '⛔ Déformer le logo' }, { text: '⛔ Changer les couleurs du logo' }] },
+        { type: 'note', color: 'orange', x: 960, y: 648, w: 408, h: 192, content: '## Photos et icônes\nStyle, ambiance : glisse ici des exemples.' },
+      ], drawing: [
+        { t: 'rect', x: 48, y: 648, w: 180, h: 96, stroke: '#1c7ed6', sw: 1.5, fill: '#1c7ed6', z: 'back' },
+        { t: 'rect', x: 252, y: 648, w: 180, h: 96, stroke: '#f08c00', sw: 1.5, fill: '#f08c00', z: 'back' },
+        { t: 'rect', x: 456, y: 648, w: 180, h: 96, stroke: '#2f9e44', sw: 1.5, fill: '#2f9e44', z: 'back' },
+        { t: 'rect', x: 660, y: 648, w: 180, h: 96, stroke: 'ink', sw: 1.5, fill: '#f3f4f6', z: 'back' },
+        { t: 'text', x: 48, y: 756, text: 'Principale\n#1C7ED6', stroke: 'ink', fs: 16 },
+        { t: 'text', x: 252, y: 756, text: 'Secondaire\n#F08C00', stroke: 'ink', fs: 16 },
+        { t: 'text', x: 456, y: 756, text: 'Accent\n#2F9E44', stroke: 'ink', fs: 16 },
+        { t: 'text', x: 660, y: 756, text: 'Fond\n#F3F4F6', stroke: 'ink', fs: 16 },
+      ] },
+      { title: 'Séance de coaching', cards: [
+        { type: 'note', color: 'yellow', x: 48, y: 48, w: 408, h: 240, content: '# Séance de coaching\n\n**Personne :** …\n**Date :** …\n**Séance n° :** …' },
+        { type: 'note', color: 'blue', x: 504, y: 48, w: 408, h: 240, content: '## Où en es-tu ?\nMétéo du jour, faits marquants depuis la dernière séance.' },
+        { type: 'list', color: 'green', title: 'Objectifs de la séance', x: 960, y: 48, w: 384, h: 240, items: [{ text: '…' }, { text: '…' }] },
+        { type: 'note', color: 'purple', x: 48, y: 336, w: 408, h: 264, content: '## Obstacles et ressources\n**Ce qui freine :** …\n\n**Ce qui aide :** …' },
+        { type: 'list', color: 'orange', title: 'Plan d’action', x: 504, y: 336, w: 408, h: 264, items: [{ text: 'Action 1 — pour le …' }, { text: 'Action 2 — pour le …' }, { text: 'Action 3 — pour le …' }] },
+        { type: 'note', color: 'pink', x: 960, y: 336, w: 384, h: 264, content: '## Engagements\nAvant la prochaine séance, je m’engage à :\n- [ ] …\n- [ ] …' },
+      ], drawing: [
+        { t: 'arrow', x1: 916, y1: 168, x2: 956, y2: 168, stroke: '#2f9e44', sw: 3 },
+        { t: 'arrow', x1: 916, y1: 468, x2: 956, y2: 468, stroke: '#f08c00', sw: 3 },
+        { t: 'text', x: 504, y: 628, text: 'Bilan des engagements à la prochaine séance ↩', stroke: 'ink', fs: 20 },
+      ] },
+    ],
+    en: [
+      { title: 'Project presentation', cards: [
+        { type: 'note', color: 'yellow', x: 48, y: 48, w: 456, h: 264, content: '# Project name\n\n**Client:** …\n**Date:** …\n\n## Context\nWhy this project? What is the starting point?' },
+        { type: 'list', color: 'green', title: 'Goals', x: 552, y: 48, w: 384, h: 264, items: [{ text: 'Goal 1: …' }, { text: 'Goal 2: …' }, { text: 'Goal 3: …' }] },
+        { type: 'note', color: 'orange', x: 984, y: 48, w: 336, h: 264, content: '## Budget\n- Item 1: …\n- Item 2: …\n\n**Total:** …' },
+        { type: 'note', color: 'blue', x: 48, y: 360, w: 456, h: 240, content: '## Deliverables\n- Deliverable 1\n- Deliverable 2\n- Deliverable 3' },
+        { type: 'list', color: 'purple', title: 'Steps', x: 552, y: 360, w: 384, h: 240, items: [{ text: 'Scoping' }, { text: 'Design' }, { text: 'Production' }, { text: 'Delivery' }] },
+        { type: 'note', color: 'pink', x: 984, y: 360, w: 336, h: 240, content: '## Next steps\n- [ ] Approve the quote\n- [ ] Plan the kick-off' },
+      ], drawing: [
+        { t: 'rect', x: 528, y: 24, w: 432, h: 600, stroke: '#1c7ed6', sw: 3 },
+        { t: 'text', x: 540, y: -14, text: 'The heart of the project', stroke: '#1c7ed6', fs: 22 },
+        { t: 'arrow', x1: 940, y1: 480, x2: 978, y2: 480, stroke: '#f08c00', sw: 3 },
+      ] },
+      { title: 'Brand guidelines', cards: [
+        { type: 'note', color: 'yellow', x: 48, y: 48, w: 408, h: 288, content: '# Brand guidelines\n\n**Client:** …\n**Version:** 1.0\n\nThe rules for using the visual identity.' },
+        { type: 'note', color: 'blue', x: 504, y: 48, w: 408, h: 288, content: '## Logo\n- Main version\n- Monochrome version\n- Clear space: …\n- Minimum size: …\n\nDrop the logo files here.' },
+        { type: 'note', color: 'purple', x: 960, y: 48, w: 408, h: 288, content: '## Typography\n- Headings: **…** (bold)\n- Body text: …\n- Sizes: headings 32 px, body 16 px' },
+        { type: 'note', color: 'grey', x: 48, y: 384, w: 864, h: 216, content: '## Colours\nPrimary **#1C7ED6** · Secondary **#F08C00** · Accent **#2F9E44** · Background **#F3F4F6**\n\nReplace the codes and swatches (Draw tool) with your own.' },
+        { type: 'list', color: 'green', title: 'Do / Don’t', x: 960, y: 384, w: 408, h: 216, items: [{ text: '✅ Respect the clear space' }, { text: '✅ Use the brand colours' }, { text: '⛔ Stretch the logo' }, { text: '⛔ Change the logo colours' }] },
+        { type: 'note', color: 'orange', x: 960, y: 648, w: 408, h: 192, content: '## Photos and icons\nStyle, mood: drop examples here.' },
+      ], drawing: [
+        { t: 'rect', x: 48, y: 648, w: 180, h: 96, stroke: '#1c7ed6', sw: 1.5, fill: '#1c7ed6', z: 'back' },
+        { t: 'rect', x: 252, y: 648, w: 180, h: 96, stroke: '#f08c00', sw: 1.5, fill: '#f08c00', z: 'back' },
+        { t: 'rect', x: 456, y: 648, w: 180, h: 96, stroke: '#2f9e44', sw: 1.5, fill: '#2f9e44', z: 'back' },
+        { t: 'rect', x: 660, y: 648, w: 180, h: 96, stroke: 'ink', sw: 1.5, fill: '#f3f4f6', z: 'back' },
+        { t: 'text', x: 48, y: 756, text: 'Primary\n#1C7ED6', stroke: 'ink', fs: 16 },
+        { t: 'text', x: 252, y: 756, text: 'Secondary\n#F08C00', stroke: 'ink', fs: 16 },
+        { t: 'text', x: 456, y: 756, text: 'Accent\n#2F9E44', stroke: 'ink', fs: 16 },
+        { t: 'text', x: 660, y: 756, text: 'Background\n#F3F4F6', stroke: 'ink', fs: 16 },
+      ] },
+      { title: 'Coaching session', cards: [
+        { type: 'note', color: 'yellow', x: 48, y: 48, w: 408, h: 240, content: '# Coaching session\n\n**Client:** …\n**Date:** …\n**Session #:** …' },
+        { type: 'note', color: 'blue', x: 504, y: 48, w: 408, h: 240, content: '## Where are you now?\nMood of the day, highlights since the last session.' },
+        { type: 'list', color: 'green', title: 'Session goals', x: 960, y: 48, w: 384, h: 240, items: [{ text: '…' }, { text: '…' }] },
+        { type: 'note', color: 'purple', x: 48, y: 336, w: 408, h: 264, content: '## Obstacles and resources\n**What holds you back:** …\n\n**What helps:** …' },
+        { type: 'list', color: 'orange', title: 'Action plan', x: 504, y: 336, w: 408, h: 264, items: [{ text: 'Action 1 — by …' }, { text: 'Action 2 — by …' }, { text: 'Action 3 — by …' }] },
+        { type: 'note', color: 'pink', x: 960, y: 336, w: 384, h: 264, content: '## Commitments\nBefore the next session, I commit to:\n- [ ] …\n- [ ] …' },
+      ], drawing: [
+        { t: 'arrow', x1: 916, y1: 168, x2: 956, y2: 168, stroke: '#2f9e44', sw: 3 },
+        { t: 'arrow', x1: 916, y1: 468, x2: 956, y2: 468, stroke: '#f08c00', sw: 3 },
+        { t: 'text', x: 504, y: 628, text: 'Review the commitments at the next session ↩', stroke: 'ink', fs: 20 },
+      ] },
+    ],
+  };
+  async function createStarterTemplates() {
+    const list = STARTER_TEMPLATES[LANG === 'fr' ? 'fr' : 'en'];
+    const now = Date.now();
+    for (let i = list.length - 1; i >= 0; i--) { // chaque canvas se place en tête : le premier modèle finit en haut
+      const T = list[i];
+      const id = await createCanvas(T.title);
+      const c = state.canvases[id];
+      c.template = true;
+      c.view = { x: 40, y: 80, z: 0.8 };
+      c.cards = T.cards.map((k) => {
+        const card = Object.assign({ id: uid(), created: now, tuto: true }, k);
+        if (card.items) card.items = card.items.map((it) => ({ id: uid(), text: it.text, done: !!it.done }));
+        return card;
+      });
+      c.drawing = (T.drawing || []).map((x) => Object.assign({ id: uid() }, x));
+      await saveCanvas(id);
+    }
+    state.index.settings.templatesSeeded = true;
+    await saveIndex();
   }

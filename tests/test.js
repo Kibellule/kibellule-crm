@@ -70,7 +70,7 @@ async function addTile(f, type) { await f.locator('#btnAdd').click(); await slee
   ok(imgs.length === 2 && imgs.every((w) => w > 0), 'photos affichées ' + imgs);
   await page.screenshot({ path: path.join(OUT, 'tuto-fr.png') }); ok(await cv.evaluate(() => document.querySelector('#backupHint').hidden), 'pas de rappel de sauvegarde au premier lancement'); await cv.click('#btnFit'); await sleep(500); await page.screenshot({ path: path.join(OUT, 'tuto-fr-fit.png') });
   const st = await page.evaluate(() => { const k = Object.keys(STORE); return { canvas: k.filter((x) => x.startsWith('canvas_')).length, card: k.filter((x) => x.startsWith('card_') && STORE[x]).length, asset: k.filter((x) => x.startsWith('asset_') && STORE[x]).length, idx: JSON.parse(STORE.index) }; });
-  ok(st.canvas === 2 && st.card === 26, 'stockage : ' + st.canvas + ' canvas, ' + st.card + ' tuiles, ' + st.asset + ' clés de fichiers');
+  ok(st.canvas === 5 && st.card === 44, 'stockage : ' + st.canvas + ' canvas (2 tutoriels + 3 modèles fournis), ' + st.card + ' tuiles, ' + st.asset + ' clés de fichiers');
   ok(st.idx.settings.tutorialsDone === true, 'réglage tutorialsDone enregistré');
   const pinned = await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('canvas_')).map((k) => JSON.parse(STORE[k])).filter((m) => m.pinned).length);
   ok(pinned === 2, 'les deux tutoriels épinglés');
@@ -387,7 +387,7 @@ async function addTile(f, type) { await f.locator('#btnAdd').click(); await slee
     const id = 'x1'; window.addEventListener('message', (e) => { if (e.data && e.data.messageId === id) res(e.data); });
     parent.postMessage({ type: 'PLUGIN_MESSAGE', messageId: id, message: { type: 'canvasList' } }, '*');
   }));
-  ok(r.result && r.result.ok && r.result.canvases.length === 3, 'canvasList depuis le CRM : ' + (r.result && r.result.canvases.length));
+  ok(r.result && r.result.ok && r.result.canvases.length === 6 && r.result.canvases.filter((x) => x.template).length === 3, 'canvasList depuis le CRM : ' + (r.result && r.result.canvases.length) + ' dont 3 modèles signalés');
   await crm.evaluate(() => parent.postMessage({ type: 'PLUGIN_MESSAGE', messageId: 'x2', message: { type: 'canvasCreate', title: 'Canvas client test', tagId: 't1', projectId: '' } }, '*'));
   await sleep(2500);
   ok((await visibleApp(page)) === 'Canvas', 'Canvas ouvert après création depuis le CRM');
@@ -398,7 +398,7 @@ async function addTile(f, type) { await f.locator('#btnAdd').click(); await slee
   await start(page, 'fr', false);
   await page.evaluate(() => openMenu('Canvas')); await sleep(3500);
   const n2 = await page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('canvas_')).length);
-  ok(n2 === 4, 'pas de nouveau tutoriel au rechargement (' + n2 + ' canvas)');
+  ok(n2 === 7, 'pas de nouveau tutoriel ni de nouveaux modèles au rechargement (' + n2 + ' canvas)');
   // tout supprimé puis relancé : un canvas vide, pas de tutoriel
   // anglais, installation neuve
   await start(page, 'en', true);
@@ -785,6 +785,88 @@ async function addTile(f, type) { await f.locator('#btnAdd').click(); await slee
     ok(/Add/.test(await ce.locator('#btnAdd').innerText()) && /Draw/.test(await ce.locator('#btnDraw').innerText()) && /Vault/.test(await ce.locator('#btnVault').innerText()), 'SP en anglais : Add, Draw, Vault');
     await ce.locator('#btnCanvas').click(); await sleep(300);
     ok(/Export as image/.test(await ce.locator('#cvMenu').innerText()) && /Delete canvas/.test(await ce.locator('#cvMenu').innerText()), 'SP en anglais : menu Canvas traduit');
+  }
+  // 1.7.0 : modèles de canvas
+  {
+    await start(page, 'fr', true);
+    await page.evaluate(() => openMenu('Canvas')); await sleep(4500);
+    const ct = await appFrame(page, 'Canvas');
+    const metas = () => page.evaluate(() => Object.keys(STORE).filter((k) => k.startsWith('canvas_') && STORE[k]).map((k) => JSON.parse(STORE[k])));
+    const cardsOf = (id) => page.evaluate((id) => Object.keys(STORE).filter((k) => k.startsWith('card_' + id + '_') && STORE[k]).length, id);
+    const drawOf = (id) => page.evaluate((id) => (STORE['draw_' + id] ? JSON.parse(STORE['draw_' + id]).length : 0), id);
+    let ms = await metas();
+    const tpls = ms.filter((m) => m.template).map((m) => m.title).sort();
+    ok(JSON.stringify(tpls) === JSON.stringify(['Charte graphique', 'Présentation de projet', 'Séance de coaching']), 'modèles fournis (FR) : ' + tpls.join(', '));
+    ok((await ct.evaluate(() => document.querySelector('#canvasTitle').value)) === 'Tutoriel Kibellule CRM', 'au premier lancement, le tutoriel s’ouvre (pas un modèle)');
+    const sec = ct.locator('#canvasList li[data-tplsec]');
+    ok(await sec.count() === 1 && /Modèles\s*3/i.test(await sec.innerText()) && await ct.locator('#canvasList li[data-group="tpl"]').count() === 0, 'liste : section « Modèles » (3), repliée');
+    await sec.click(); await sleep(300);
+    ok(await ct.locator('#canvasList li[data-group="tpl"]').count() === 3, 'clic sur « Modèles » : les 3 modèles apparaissent');
+    await page.screenshot({ path: path.join(OUT, 'modeles-liste.png') });
+    // + Nouveau depuis un modèle
+    const tplId = ms.find((m) => m.title === 'Présentation de projet').id;
+    await ct.locator('#btnNewCanvas').click(); await sleep(300);
+    const opts = await ct.locator('#modal select[name="from"] option').allInnerTexts();
+    ok(opts.length === 4 && opts[0] === 'Canvas vierge', '« + Nouveau » : « Partir de » propose Canvas vierge et les 3 modèles');
+    await ct.locator('#modal select[name="from"]').selectOption(tplId);
+    await ct.locator('#modal button[type="submit"]').click(); await sleep(1500);
+    ms = await metas();
+    const made = ms.find((m) => m.title === 'Présentation de projet' && !m.template);
+    ok(made && (await cardsOf(made.id)) === 6 && (await drawOf(made.id)) === 3, 'canvas créé depuis le modèle : 6 tuiles, 3 dessins, pas un modèle');
+    ok((await ct.evaluate(() => document.querySelector('#canvasTitle').value)) === 'Présentation de projet' && (await cardsOf(tplId)) === 6, 'il est ouvert ; le modèle reste intact');
+    // une modification du canvas ne touche pas le modèle
+    await ct.locator('#canvasTitle').fill('Projet Atelier Lumen'); await sleep(1200);
+    ms = await metas();
+    ok(ms.find((m) => m.id === tplId).title === 'Présentation de projet', 'renommer le canvas ne renomme pas le modèle');
+    // Enregistrer comme modèle
+    await canvasMenu(ct, 'savetpl'); await sleep(300);
+    await ct.locator('#modal input[name="title"]').fill('Mon modèle projet');
+    await ct.locator('#modal button[type="submit"]').click(); await sleep(1500);
+    ms = await metas();
+    const mine = ms.find((m) => m.title === 'Mon modèle projet');
+    ok(mine && mine.template && !ms.find((m) => m.id === made.id).template && (await cardsOf(mine.id)) === 6, 'menu Canvas › Enregistrer comme modèle : copie rangée dans « Modèles », le canvas reste ordinaire');
+    ok(await ct.locator('#canvasList li[data-group="tpl"]').count() === 4, 'la section « Modèles » en compte 4');
+    // un modèle : menu adapté, exporter puis réimporter
+    await ct.locator('#canvasList li[data-group="tpl"]', { hasText: 'Mon modèle projet' }).click(); await sleep(600);
+    await ct.locator('#btnCanvas').click(); await sleep(300);
+    const cm = await ct.locator('#cvMenu').innerText();
+    ok(/Nouveau canvas depuis ce modèle/.test(cm) && /Ne plus en faire un modèle/.test(cm) && !/Lier à un client/.test(cm), 'menu Canvas d’un modèle : nouveau canvas, ne plus en faire un modèle, pas de lien client');
+    await page.screenshot({ path: path.join(OUT, 'modeles-menu.png') });
+    await ct.locator('#cvMenu [data-cm="md"]').click(); await sleep(300);
+    await ct.locator('#modal button[type="submit"]').click(); await sleep(1500);
+    const mdT = await page.evaluate(() => window.LAST_DOWNLOAD.text);
+    ok(/"template":true/.test(mdT), 'export du modèle (.md) : marqué comme modèle');
+    await ct.locator('#fileMd').setInputFiles({ name: 'modele.md', mimeType: 'text/markdown', buffer: Buffer.from(mdT) }); await sleep(2500);
+    ms = await metas();
+    ok(ms.filter((m) => m.title === 'Mon modèle projet' && m.template).length === 2, 'import du fichier : il arrive dans « Modèles »');
+    // ne plus en faire un modèle
+    await canvasMenu(ct, 'untpl'); await sleep(1200);
+    ms = await metas();
+    ok(ms.filter((m) => m.title === 'Mon modèle projet' && m.template).length === 1, '« Ne plus en faire un modèle » : il redevient un canvas ordinaire');
+    // depuis la fiche client du CRM
+    await page.evaluate(() => {
+      STORE['ct_c1'] = JSON.stringify({ id: 'c1', firstName: 'Ida', lastName: 'ZOLH', tagId: 't1', companyId: '', socials: [], created: Date.now() });
+      localStorage.setItem('crm-clients-route', JSON.stringify({ view: 'ct', id: 'c1' }));
+    });
+    await page.evaluate(() => openMenu('CRM')); await sleep(3000);
+    const crm7 = await appFrame(page, 'CRM');
+    await crm7.locator('[data-act="canvas-new"]').click(); await sleep(800);
+    const copts = await crm7.locator('#modal select[name="tpl"] option').allInnerTexts();
+    ok(copts.length === 5 && copts[0] === 'Canvas vierge' && copts.some((x) => /Mon modèle projet/.test(x)), 'fiche client › + Canvas : « Partir de » propose Canvas vierge et les 4 modèles');
+    await page.screenshot({ path: path.join(OUT, 'modeles-crm.png') });
+    const coach = (await metas()).find((m) => m.title === 'Séance de coaching' && m.template);
+    await crm7.locator('#modal select[name="tpl"]').selectOption(coach.id);
+    await crm7.locator('#modal button[type="submit"]').click(); await sleep(3500);
+    ms = await metas();
+    const fromCrm = ms.find((m) => m.title === 'Ida ZOLH');
+    ok(fromCrm && fromCrm.link.tagId === 't1' && !fromCrm.template && (await cardsOf(fromCrm.id)) === 6 && (await drawOf(fromCrm.id)) === 3, 'canvas créé depuis le CRM : lié au client, avec les 6 tuiles et les 3 dessins du modèle');
+    ok((await visibleApp(page)) === 'Canvas' && (await ct.evaluate(() => document.querySelector('#canvasTitle').value)) === 'Ida ZOLH' && (await ct.evaluate(() => document.querySelectorAll('#world .card').length)) === 6, 'Canvas s’ouvre sur ce canvas, tuiles affichées');
+    // photos partagées : supprimer un modèle ne touche pas les photos de ses copies
+    // modèles fournis en anglais
+    await start(page, 'en', true);
+    await page.evaluate(() => openMenu('Canvas')); await sleep(4500);
+    const tEn = (await metas()).filter((m) => m.template).map((m) => m.title).sort();
+    ok(JSON.stringify(tEn) === JSON.stringify(['Brand guidelines', 'Coaching session', 'Project presentation']), 'modèles fournis (EN) : ' + tEn.join(', '));
   }
   console.log(fails ? fails + ' échec(s)' : 'TOUT OK');
   await b.close();

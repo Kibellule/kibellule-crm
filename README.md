@@ -13,7 +13,7 @@ Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0
 
 ![Dessin sur le canvas : flèches, cadres et texte entre les tuiles](docs/images/canvas-dessin.jpg)
 
-**Dernière version : [1.6.0](https://github.com/Kibellule/kibellule-crm/releases/latest)** — nouvelle barre de Canvas, plus lisible : menus « ＋ Ajouter » et « Canvas », noms affichés, grandes icônes, bulles d'aide avec raccourcis clavier, palette de dessin verticale.
+**Dernière version : [1.7.0](https://github.com/Kibellule/kibellule-crm/releases/latest)** — **modèles de canvas** : enregistre ta façon de présenter un projet ou une charte graphique et repars-en en un clic, y compris depuis la fiche d'un client du CRM ; trois modèles fournis.
 
 
 ## Installation
@@ -36,6 +36,7 @@ Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0
 | Devis et factures (faits dans Indy, suivis ici), **paiements partiels** : acomptes, échéances, reste dû | Barre de mise en forme Markdown, annuler / refaire, magnétisme, zoom |
 | Taux horaire ou TJM réel à la clôture du projet | Export JPG et Markdown, sauvegarde JSON, lien vers un client ou un projet SP |
 | | Fichiers lus directement depuis kDrive (Infomaniak), dernier dossier retenu |
+| | **Modèles** : présentation de projet, charte graphique, séance de coaching, ou les tiens ; à partager en fichier |
 | | **Coffre à MD** : tous tes documents Markdown (importés d'un dossier du PC, rangés en dossiers), lus en plein écran, reliés entre eux par des liens `[[…]]` |
 
 Toutes les données sont enregistrées dans Super Productivity et suivent sa synchronisation. La documentation complète est dans [`docs/documentation.md`](docs/documentation.md).

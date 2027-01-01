@@ -130,7 +130,7 @@ PluginAPI.onMessage(async function (msg) {
   try {
     if (msg.type === 'canvasList') return { ok: true, canvases: await listCanvases() };
     if (msg.type === 'canvasCreate') {
-      var id = await createLinkedCanvas({ title: msg.title, tagId: msg.tagId, projectId: msg.projectId });
+      var id = await createLinkedCanvas({ title: msg.title, tagId: msg.tagId, projectId: msg.projectId, templateId: msg.templateId });
       return { ok: !!id, id: id };
     }
     if (msg.type === 'canvasOpen') {
@@ -161,17 +161,39 @@ async function listCanvases() {
     var m = await readCanvasMeta(ids[i]);
     if (!m) continue;
     var l = m.link && typeof m.link === 'object' ? m.link : {};
-    out.push({ id: m.id, title: String(m.title || ''), updated: m.updated || 0, tagId: String(l.tagId || ''), projectId: String(l.projectId || ''), cards: Array.isArray(m.cardOrder) ? m.cardOrder.length : 0 });
+    out.push({ id: m.id, title: String(m.title || ''), updated: m.updated || 0, tagId: String(l.tagId || ''), projectId: String(l.projectId || ''), cards: Array.isArray(m.cardOrder) ? m.cardOrder.length : 0, template: !!m.template });
   }
   return out;
 }
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 async function createLinkedCanvas(opts) {
   opts = opts || {};
   var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var now = Date.now();
   var link = { tagId: String(opts.tagId || '').slice(0, 64), projectId: String(opts.projectId || '').slice(0, 64) };
   var meta = { id: id, title: String(opts.title || 'Canvas').slice(0, 200), created: now, updated: now, view: { x: 40, y: 40, z: 1 }, bg: '', link: link, folderId: '', pinned: false, cardOrder: [] };
-  await PluginAPI.persistDataSynced(JSON.stringify(meta), 'canvas_' + id);
+  // depuis un modèle (1.7.0) : tuiles, dessins, fond et tonalité copiés ; le lien est celui du client
+  var tpl = opts.templateId && safeId(opts.templateId) ? await readCanvasMeta(String(opts.templateId)) : null;
+  if (tpl && tpl.template) {
+    meta.bg = typeof tpl.bg === 'string' ? tpl.bg : '';
+    if (tpl.tone === 'light' || tpl.tone === 'dark') meta.tone = tpl.tone;
+    if (tpl.view && typeof tpl.view.z === 'number') meta.view = tpl.view;
+    var order = Array.isArray(tpl.cardOrder) ? tpl.cardOrder : [];
+    for (var i = 0; i < order.length; i++) {
+      if (!safeId(order[i])) continue;
+      var card = null;
+      try { card = JSON.parse((await PluginAPI.loadSyncedData('card_' + tpl.id + '_' + order[i])) || 'null'); } catch (e) { card = null; }
+      if (!card || typeof card !== 'object') continue;
+      card.id = newId();
+      delete card.tuto;
+      if (Array.isArray(card.items)) card.items.forEach(function (it) { if (it && typeof it === 'object') it.id = newId(); });
+      await PluginAPI.persistDataSynced(JSON.stringify(card), 'card_' + id + '_' + card.id); // les photos restent partagées avec le modèle
+      meta.cardOrder.push(card.id);
+    }
+    var drawing = await PluginAPI.loadSyncedData('draw_' + tpl.id);
+    if (drawing) await PluginAPI.persistDataSynced(drawing, 'draw_' + id);
+  }
+  await PluginAPI.persistDataSynced(JSON.stringify(meta), 'canvas_' + id); // en dernier : Canvas trouve alors les tuiles déjà là
   return id;
 }
 

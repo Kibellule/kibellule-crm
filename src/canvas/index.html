@@ -372,6 +372,8 @@
   .vr-back { padding: 10px max(24px, calc(50% - 420px)) 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
   .vr-back a { color: var(--accent); margin-right: 10px; cursor: pointer; }
 
+  #canvasList li.li-tpl { cursor: pointer; display: flex; align-items: center; gap: 4px; }
+  #canvasList li.li-tpl .f-count { margin-left: auto; }
   /* ---- Dessin sur le canvas ---- */
   #drawLayer, #drawFront, #drawTop { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
   #drawFront { z-index: 55; }
@@ -1052,6 +1054,31 @@
     "Ajouter une tuile avec ces {n} documents": "Add a tile with these {n} documents",
     "Ajouter une tuile avec ce document": "Add a tile with this document",
   });
+  Object.assign(EN, {
+    "Nouveau canvas depuis ce modèle": "New canvas from this template",
+    "Dupliquer ce modèle": "Duplicate this template",
+    "Modèles : points de départ pour tes nouveaux canvas": "Templates: starting points for your new canvases",
+    "Modèles": "Templates",
+    "copie": "copy",
+    "Nouveau canvas depuis « {t} »": "New canvas from “{t}”",
+    "Vide : le nom du modèle": "Empty: the template name",
+    "Modèle": "Template",
+    "Ne plus en faire un modèle": "Stop using as a template",
+    "Il redevient un canvas ordinaire": "It becomes a regular canvas again",
+    "Enregistrer comme modèle": "Save as template",
+    "Une copie, rangée dans « Modèles »": "A copy, stored in “Templates”",
+    "Exporter le modèle (.md)": "Export the template (.md)",
+    "À importer ailleurs : il arrive dans « Modèles »": "To import elsewhere: it lands in “Templates”",
+    "Dupliquer le modèle": "Duplicate the template",
+    "Nom du modèle": "Template name",
+    "Une copie de ce canvas (tuiles, dessins, fond) est rangée dans « Modèles ». Ce canvas-ci ne change pas.": "A copy of this canvas (tiles, drawings, background) is stored in “Templates”. This canvas does not change.",
+    "Modèle « {t} » enregistré : retrouve-le dans « Modèles » et dans « + Nouveau ».": "Template “{t}” saved: find it in “Templates” and in “+ New”.",
+    "Canvas créé depuis le modèle « {t} »": "Canvas created from the template “{t}”",
+    "« {t} » est maintenant un modèle.": "“{t}” is now a template.",
+    "« {t} » n’est plus un modèle : c’est un canvas ordinaire.": "“{t}” is no longer a template: it is a regular canvas.",
+    "Partir de": "Start from",
+    "Canvas vierge": "Blank canvas",
+  });
   function tr(fr, p) { return t(fr, p); } // pour les fonctions où « t » désigne une variable locale
   function tooBigMsg(name, size) {
     return t('« {f} » fait {s} : Canvas accepte les fichiers jusqu’à {max}, pour garder la synchronisation légère sur tous tes appareils. Pour un fichier plus lourd, utilise une tuile kDrive ou un lien.',
@@ -1131,6 +1158,7 @@
   const SHOT_SERVICE = 'https://s0.wp.com/mshots/v1/';
 
   const ICONS = {
+    template: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4z"/><path d="M16.5 13v7M13 16.5h7"/>',
     sidebar: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>',
     draw: '<path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13.5 6.5l4 4"/>',
     vault: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M10 14h4"/>',
@@ -1387,6 +1415,7 @@
       link: normLink(c.link),
       folderId: typeof c.folderId === 'string' ? c.folderId : '',
       pinned: !!c.pinned,
+      template: !!c.template,
       tone: c.tone === 'light' || c.tone === 'dark' ? c.tone : '',
       cards: Array.isArray(c.cards) ? c.cards : [],
       drawing: normDrawing(c.drawing),
@@ -1419,7 +1448,7 @@
     if (lastSaved[INDEX_KEY] !== js) await writeKey(INDEX_KEY, js);
   }
   function canvasMetaJson(c) {
-    return JSON.stringify({ id: c.id, title: c.title, created: c.created, updated: c.updated, view: c.view, bg: c.bg || '', tone: c.tone || '', link: c.link, folderId: c.folderId || '', pinned: !!c.pinned, cardOrder: c.cards.map((k) => k.id) });
+    return JSON.stringify({ id: c.id, title: c.title, created: c.created, updated: c.updated, view: c.view, bg: c.bg || '', tone: c.tone || '', link: c.link, folderId: c.folderId || '', pinned: !!c.pinned, template: !!c.template, cardOrder: c.cards.map((k) => k.id) });
   }
   function scheduleSave(id, noHistory) {
     id = id || state.currentId;
@@ -1575,7 +1604,7 @@
         // des canvas manquaient dans l'ordre reçu : on enregistre l'ordre complet
         if (state.index.canvases.some((m) => !pos.has(m.id))) saveIndex().catch(() => {});
       }
-      if (!state.canvases[state.currentId] && state.index.canvases.length) openCanvas(state.index.canvases[0].id);
+      if (!state.canvases[state.currentId] && state.index.canvases.length) openCanvas(firstCanvasId());
       if (listChanged && !sideDrag) renderSide();
       if (await loadVault()) { refreshVaultCards(); if (state.search) renderSide(); }
     } catch (e) {
@@ -1617,6 +1646,7 @@
           if (sameLink(c.link, normLink(prev.link)) && !sameLink(c.link, normLink(meta.link))) { c.link = normLink(meta.link); if (cid === state.currentId) updateLinkButton(); }
           if ((c.folderId || '') === (prev.folderId || '') && (meta.folderId || '') !== (c.folderId || '')) c.folderId = meta.folderId || '';
           if (!!c.pinned === !!prev.pinned && !!meta.pinned !== !!c.pinned) c.pinned = !!meta.pinned;
+          if (!!c.template === !!prev.template && !!meta.template !== !!c.template) c.template = !!meta.template;
           c.updated = Math.max(c.updated || 0, meta.updated || 0);
           const m = state.index.canvases.find((x) => x.id === cid);
           if (m) { m.title = c.title; m.updated = c.updated; }
@@ -2246,6 +2276,9 @@
       .concat(k.type === 'vault' ? (k.docs || []).map((id) => (state.vault[id] ? state.vault[id].title : '')) : []);
     return [k.content, k.title, k.url, k.description, k.caption, k.fileName].concat(items).filter(Boolean).join('\n');
   }
+  /* La liste n'est réécrite que si elle a changé : un enregistrement qui se termine entre l'appui et le relâchement
+     du bouton ne remplace plus la ligne cliquée (le navigateur abandonnait alors le clic). */
+  function setListHtml(list, html) { if (list._html !== html || list.innerHTML === '') { list.innerHTML = html; list._html = html; } }
   function renderSide() {
     const list = $('#canvasList'), res = $('#results');
     const q = state.search.trim().toLowerCase();
@@ -2263,6 +2296,13 @@
         const n = c ? c.cards.length : 0;
         const ln = c ? linkLabel(c.link) : '';
         const pinned = !!(c && c.pinned);
+        if (group === 'tpl') {
+          return '<li data-canvas="' + esc(m.id) + '" data-group="tpl" class="in-folder' + (m.id === state.currentId ? ' active' : '') + '">' +
+            '<span class="li-acts"><button class="li-act" data-fromtpl="' + esc(m.id) + '" title="' + t('Nouveau canvas depuis ce modèle') + '">' + icon('plus') + '</button>' +
+            '<button class="li-act" data-dup="' + esc(m.id) + '" title="' + t('Dupliquer ce modèle') + '">' + icon('copy') + '</button></span>' +
+            '<span class="li-title">' + esc(m.title || t('Sans titre')) + '</span>' +
+            '<span class="li-meta">' + t(n > 1 ? '{n} éléments' : '{n} élément', { n }) + '</span></li>';
+        }
         return '<li data-canvas="' + esc(m.id) + '" data-group="' + esc(group) + '" class="' + (m.id === state.currentId ? 'active' : '') + (group && group !== 'pin' ? ' in-folder' : '') + '">' +
           '<span class="li-ini" title="' + esc(m.title || t('Sans titre')) + '">' + esc((Array.from((m.title || '?').trim())[0] || '?').toUpperCase()) + '</span>' +
           '<span class="li-acts">' +
@@ -2277,11 +2317,17 @@
       const folders = state.index.folders || [];
       const fids = new Set(folders.map((f) => f.id));
       const canv = (m) => state.canvases[m.id] || {};
-      const pinnedList = visible.filter((m) => canv(m).pinned);
-      const rest = visible.filter((m) => !canv(m).pinned);
-      if (compact) { list.innerHTML = pinnedList.concat(rest).map((m) => item(m, '')).join(''); return; }
+      const tplList = lf ? [] : visible.filter((m) => canv(m).template);
+      const pinnedList = visible.filter((m) => canv(m).pinned && !canv(m).template);
+      const rest = visible.filter((m) => !canv(m).pinned && !canv(m).template);
+      if (compact) { setListHtml(list, pinnedList.concat(rest).map((m) => item(m, '')).join('')); return; }
       let html = '';
       if (pinnedList.length) html += '<li class="li-section">📌 ' + esc(t('Épinglés')) + '</li>' + pinnedList.map((m) => item(m, 'pin')).join('');
+      if (tplList.length) {
+        const open = !!state.index.settings.templatesOpen;
+        html += '<li class="li-section li-tpl" data-tplsec title="' + esc(t('Modèles : points de départ pour tes nouveaux canvas')) + '"><span class="caret">' + (open ? '▾' : '▸') + '</span> 🧩 ' + esc(t('Modèles')) + '<span class="f-count">' + tplList.length + '</span></li>';
+        if (open) html += tplList.map((m) => item(m, 'tpl')).join('');
+      }
       folders.forEach((f) => {
         const inside = rest.filter((m) => canv(m).folderId === f.id);
         if (lf && !inside.length) return;
@@ -2294,7 +2340,7 @@
       const loose = rest.filter((m) => !fids.has(canv(m).folderId));
       if (loose.length && (folders.length || pinnedList.length)) html += '<li class="li-section">' + esc(t('Sans dossier')) + '</li>';
       html += loose.map((m) => item(m, '')).join('');
-      list.innerHTML = html;
+      setListHtml(list, html);
       return;
     }
     const items = [];
@@ -2364,7 +2410,7 @@
       let group = '', node = sideDrag.li.previousElementSibling;
       while (node) {
         if (node.dataset.folder) { group = node.dataset.folder; break; }
-        if (node.classList.contains('li-section')) { group = node.textContent.indexOf('📌') === 0 ? 'pin' : ''; break; }
+        if (node.classList.contains('li-section')) { group = node.dataset.tplsec != null ? 'tpl' : (node.textContent.indexOf('📌') === 0 ? 'pin' : ''); break; }
         if (node.dataset.canvas) { group = node.dataset.group || ''; break; }
         node = node.previousElementSibling;
       }
@@ -2374,7 +2420,7 @@
       // les canvas absents de l'affichage (dossier fermé, filtre) gardent leur ordre relatif, après les autres
       state.index.canvases = state.index.canvases.map((m, i) => [m, pos.has(m.id) ? pos.get(m.id) : 100000 + i]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
       const dc = state.canvases[dragged];
-      if (dc && !state.index.settings.sideCompact && ((group === 'pin') !== !!dc.pinned || (group !== 'pin' && (dc.folderId || '') !== group))) {
+      if (dc && !dc.template && group !== 'tpl' && !state.index.settings.sideCompact && ((group === 'pin') !== !!dc.pinned || (group !== 'pin' && (dc.folderId || '') !== group))) {
         if (group === 'pin') dc.pinned = true; else { dc.pinned = false; dc.folderId = group; }
         scheduleSave(dragged, true);
         setTimeout(renderSide, 0);
@@ -2729,21 +2775,10 @@
   async function duplicateCanvas(id) {
     const src = state.canvases[id];
     if (!src) return;
-    if (saveTimers[id]) await saveCanvas(id);
-    const nid = uid(), now = Date.now();
-    const cards = JSON.parse(JSON.stringify(src.cards)).map((k) => {
-      k.id = uid();
-      if (Array.isArray(k.items)) k.items.forEach((it) => { it.id = uid(); });
-      return k; // les fichiers (photos, documents) sont partagés avec l'original, pas recopiés
-    });
-    const copy = normalizeCanvas({ id: nid, title: src.title + ' (copie)', created: now, updated: now, view: Object.assign({}, src.view), bg: src.bg, tone: src.tone, link: Object.assign({}, src.link), folderId: src.folderId || '', cards, drawing: JSON.parse(JSON.stringify(src.drawing || [])) }, { id: nid });
-    state.canvases[nid] = copy;
-    const i = state.index.canvases.findIndex((m) => m.id === id);
-    state.index.canvases.splice(i + 1, 0, { id: nid, title: copy.title, created: now, updated: now });
-    await saveCanvas(nid);
-    await saveIndex();
+    const nid = await copyCanvas(id, { title: src.title + ' (' + t('copie') + ')', link: Object.assign({}, src.link), folderId: src.folderId || '', template: !!src.template });
+    if (!nid) return;
     openCanvas(nid);
-    snack(t('Canvas dupliqué : « {t} »', { t: copy.title }), 'SUCCESS');
+    snack(t('Canvas dupliqué : « {t} »', { t: state.canvases[nid].title }), 'SUCCESS');
   }
   async function deleteCurrentCanvas() {
     const c = cur();
@@ -2762,9 +2797,9 @@
       await writeKey(CANVAS_PREFIX + id, '');
     } catch (e) { /* ignoré */ }
     await saveIndex();
-    if (!state.index.canvases.length) await createCanvas(t('Nouveau canvas'));
+    if (!state.index.canvases.some((m) => state.canvases[m.id] && !state.canvases[m.id].template)) await createCanvas(t('Nouveau canvas'));
     state.currentId = null;
-    openCanvas(state.index.canvases[0].id);
+    openCanvas(firstCanvasId());
     collectGarbage();
   }
 
@@ -2872,6 +2907,7 @@
     if (c.bg) cset.bg = c.bg;
     if (c.link.tagId || c.link.projectId) cset.link = c.link;
     if (c.tone) cset.tone = c.tone;
+    if (c.template) cset.template = true;
     if (c.drawing.length) cset.drawing = c.drawing;
     const md = '# ' + c.title + '\n' + MD_HEADER + (Object.keys(cset).length ? '\n<!-- canvas-settings ' + JSON.stringify(cset).replace(/</g, '\\u003c').replace(/>/g, '\\u003e') + ' -->' : '') + '\n\n' + parts.join('\n\n---\n\n') + '\n';
     try { await saveText((fileName || safeFileName(c.title)) + '.md', md); }
@@ -3001,13 +3037,14 @@
     const h = /^\s*# (.+)\n/.exec(text);
     if (h) { title = h[1].trim(); text = text.slice(h[0].length); }
     text = text.replace(MD_HEADER, '');
-    let importedBg = '', importedLink = null, importedTone = '', importedDrawing = [];
+    let importedBg = '', importedLink = null, importedTone = '', importedDrawing = [], importedTemplate = false;
     text = text.replace(/^<!-- canvas-settings (\{.*\}) -->[ \t]*$/m, (m0, js) => {
       try {
         const o = JSON.parse(js);
         if (BACKGROUNDS[o.bg]) importedBg = o.bg;
         if (o.link) importedLink = normLink(o.link);
         if (o.tone === 'light' || o.tone === 'dark') importedTone = o.tone;
+        if (o.template) importedTemplate = true;
         importedDrawing = normDrawing(o.drawing);
       } catch (e) { /* ignoré */ }
       return '';
@@ -3030,6 +3067,7 @@
       const c = state.canvases[id];
       c.bg = importedBg;
       c.tone = importedTone;
+      if (importedTemplate) { c.template = true; state.index.settings.templatesOpen = true; }
       if (JSON.stringify(importedDrawing).length <= MAX_DRAW_CHARS) c.drawing = importedDrawing;
       if (importedLink) c.link = importedLink;
       for (let i = 0; i < parts.length; i++) c.cards.push(await partToCard(parts[i].meta, parts[i].body, i));
@@ -3640,7 +3678,8 @@
       m.innerHTML = '<form class="dlg" novalidate><h3>' + esc(title) + '</h3>' +
         (message ? '<div class="dlg-msg">' + message + '</div>' : '') +
         fields.map((f, i) => '<label for="f' + i + '">' + esc(f.label) + '</label>' +
-          (f.textarea
+          (f.select ? '<select id="f' + i + '" name="' + f.name + '">' + f.select.map((o) => '<option value="' + esc(o.value) + '"' + (o.value === f.value ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>'
+          : f.textarea
             ? '<textarea id="f' + i + '" name="' + f.name + '">' + esc(f.value || '') + '</textarea>'
             : (f.paste ? '<div class="field-row">' : '') +
               '<input id="f' + i + '" name="' + f.name + '" type="' + (f.type === 'url' || f.type === 'password' ? f.type : 'text') + '" value="' + esc(f.value || '') + '"' +
@@ -4229,12 +4268,7 @@
     applyCompact();
     saveIndex().catch((e) => snack(t('Échec de l’enregistrement : {e}', { e: errMsg(e) }), 'ERROR'));
   };
-  $('#btnNewCanvas').onclick = async () => {
-    const v = await formDialog(t('Nouveau canvas'), [{ name: 'title', label: t('Titre'), value: '', required: true }], t('Créer'));
-    if (!v) return;
-    const id = await createCanvas(v.title.trim());
-    openCanvas(id);
-  };
+  $('#btnNewCanvas').onclick = () => newCanvasDialog();
   $('#canvasTitle').addEventListener('input', (e) => {
     const c = cur();
     if (!c) return;
@@ -4246,6 +4280,19 @@
     if (suppressSideClick) return;
     const dup = e.target.closest('[data-dup]');
     if (dup) { e.stopPropagation(); duplicateCanvas(dup.dataset.dup); return; }
+    const ft = e.target.closest('[data-fromtpl]');
+    if (ft) {
+      e.stopPropagation();
+      const tp = state.canvases[ft.dataset.fromtpl];
+      formDialog(t('Nouveau canvas depuis « {t} »', { t: tp ? tp.title : '' }), [{ name: 'title', label: t('Titre'), value: '', placeholder: t('Vide : le nom du modèle') }], t('Créer'))
+        .then((v) => { if (v) newFromTemplate(ft.dataset.fromtpl, v.title); });
+      return;
+    }
+    if (e.target.closest('li[data-tplsec]')) {
+      state.index.settings.templatesOpen = !state.index.settings.templatesOpen;
+      renderSide(); saveIndex().catch(() => {});
+      return;
+    }
     const pin = e.target.closest('[data-pin]');
     if (pin) { e.stopPropagation(); togglePin(pin.dataset.pin); return; }
     const mv = e.target.closest('[data-move]');
@@ -5417,12 +5464,16 @@
       '<div class="cm-seg" role="group" aria-label="' + esc(t('Tonalité')) + '">' + [['', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']].map(([v, l]) =>
         '<button type="button" class="' + ((c.tone || '') === v ? 'sel' : '') + '" data-cm="tone:' + v + '" title="' + esc(v ? t(l) : t('Auto (thème de SP)')) + '">' + esc(t(l)) + '</button>').join('') + '</div>' +
       '<div class="cm-sep"></div><h4>' + esc(t('Organisation')) + '</h4>' +
-      row('link', 'link', t('Lier à un client ou un projet'), link || t('Aucun lien pour l’instant')) +
+      (c.template ? '' : row('link', 'link', t('Lier à un client ou un projet'), link || t('Aucun lien pour l’instant'))) +
       row('snap', 'magnet', t('Magnétisme'), t('Aligner les tuiles sur la grille'), '<span class="cm-switch' + (state.index.settings.snap ? ' on' : '') + '"></span>') +
+      '<div class="cm-sep"></div><h4>' + esc(t('Modèle')) + '</h4>' +
+      (c.template
+        ? row('fromtpl', 'plus', t('Nouveau canvas depuis ce modèle')) + row('untpl', 'x', t('Ne plus en faire un modèle'), t('Il redevient un canvas ordinaire'))
+        : row('savetpl', 'template', t('Enregistrer comme modèle'), t('Une copie, rangée dans « Modèles »'))) +
       '<div class="cm-sep"></div><h4>' + esc(t('Partager')) + '</h4>' +
       row('jpg', 'image', t('Exporter en image (JPG)')) +
-      row('md', 'download', t('Exporter en Markdown (.md)')) +
-      row('dup', 'copy', t('Dupliquer le canvas')) +
+      row('md', 'download', c.template ? t('Exporter le modèle (.md)') : t('Exporter en Markdown (.md)'), c.template ? t('À importer ailleurs : il arrive dans « Modèles »') : '') +
+      row('dup', 'copy', c.template ? t('Dupliquer le modèle') : t('Dupliquer le canvas')) +
       '<div class="cm-sep"></div>' + row('del', 'trash', t('Supprimer le canvas…'), '', '', 'danger');
   }
   function placeTbMenu(menu, btn, alignRight) {
@@ -5471,6 +5522,9 @@
     if (a === 'link') linkDialog();
     else if (a === 'jpg' || a === 'md') exportDialog(a);
     else if (a === 'dup') duplicateCanvas(c.id);
+    else if (a === 'savetpl') saveAsTemplate(c.id);
+    else if (a === 'untpl') setTemplate(c.id, false);
+    else if (a === 'fromtpl') formDialog(t('Nouveau canvas depuis « {t} »', { t: c.title }), [{ name: 'title', label: t('Titre'), value: '', placeholder: t('Vide : le nom du modèle') }], t('Créer')).then((v) => { if (v) newFromTemplate(c.id, v.title); });
     else if (a === 'del') deleteCurrentCanvas();
   });
   document.addEventListener('pointerdown', (e) => {
@@ -5518,6 +5572,82 @@
     else if (k === 'k') { e.preventDefault(); e.stopImmediatePropagation(); vaultDialog(); }
     else if (k === 'f') { e.preventDefault(); e.stopImmediatePropagation(); fitView(); }
   }, true);
+
+  /* ================= Modèles de canvas (1.7.0) =================
+     Un modèle est un canvas ordinaire marqué « template » : il se modifie comme les autres, se range dans la
+     section « Modèles » de la liste, et sert de point de départ (copie des tuiles, dessins, fond et tonalité ;
+     ni le lien client, ni l'épinglage, ni le dossier). Les photos sont partagées entre modèle et copies : le
+     nettoyage automatique vérifie tous les canvas, modèles compris, avant d'effacer une image. */
+  const templateList = () => state.index.canvases.filter((m) => state.canvases[m.id] && state.canvases[m.id].template);
+  const firstCanvasId = () => { const m = state.index.canvases.find((x) => state.canvases[x.id] && !state.canvases[x.id].template) || state.index.canvases[0]; return m ? m.id : null; };
+  /* Copie d'un canvas (duplication, création depuis un modèle, enregistrement comme modèle). */
+  async function copyCanvas(srcId, over) {
+    const src = state.canvases[srcId];
+    if (!src) return null;
+    if (saveTimers[srcId]) await saveCanvas(srcId);
+    const nid = uid(), now = Date.now();
+    const cards = JSON.parse(JSON.stringify(src.cards)).map((k) => {
+      k.id = uid();
+      delete k.tuto; // une copie est à l'utilisateur : elle compte pour le rappel de sauvegarde
+      if (Array.isArray(k.items)) k.items.forEach((it) => { it.id = uid(); });
+      return k; // les fichiers (photos, documents) sont partagés avec l'original, pas recopiés
+    });
+    const copy = normalizeCanvas(Object.assign({ id: nid, title: src.title, created: now, updated: now, view: Object.assign({}, src.view), bg: src.bg, tone: src.tone,
+      link: {}, folderId: '', pinned: false, template: false, cards, drawing: JSON.parse(JSON.stringify(src.drawing || [])) }, over || {}, { id: nid }), { id: nid });
+    state.canvases[nid] = copy;
+    const i = state.index.canvases.findIndex((m) => m.id === srcId);
+    state.index.canvases.splice(i + 1, 0, { id: nid, title: copy.title, created: now, updated: now });
+    await saveCanvas(nid);
+    await saveIndex();
+    return nid;
+  }
+  async function saveAsTemplate(id) {
+    const c = state.canvases[id];
+    if (!c) return;
+    const r = await formDialog(t('Enregistrer comme modèle'), [{ name: 'title', label: t('Nom du modèle'), value: c.title, required: true,
+      help: esc(t('Une copie de ce canvas (tuiles, dessins, fond) est rangée dans « Modèles ». Ce canvas-ci ne change pas.')) }], t('Enregistrer'));
+    if (!r) return;
+    const nid = await copyCanvas(id, { title: r.title.trim() || c.title, template: true });
+    if (!nid) return;
+    state.index.settings.templatesOpen = true;
+    saveIndex().catch(() => {});
+    renderSide();
+    snack(t('Modèle « {t} » enregistré : retrouve-le dans « Modèles » et dans « + Nouveau ».', { t: state.canvases[nid].title }), 'SUCCESS');
+  }
+  async function newFromTemplate(tplId, title) {
+    const tpl = state.canvases[tplId];
+    if (!tpl) return null;
+    const nid = await copyCanvas(tplId, { title: (title || '').trim() || tpl.title });
+    if (!nid) return null;
+    // le nouveau canvas se place en tête de la liste, comme un canvas créé avec « + Nouveau »
+    const m = state.index.canvases.find((x) => x.id === nid);
+    state.index.canvases = [m].concat(state.index.canvases.filter((x) => x.id !== nid));
+    await saveIndex();
+    openCanvas(nid);
+    snack(t('Canvas créé depuis le modèle « {t} »', { t: tpl.title }), 'SUCCESS');
+    return nid;
+  }
+  function setTemplate(id, on) {
+    const c = state.canvases[id];
+    if (!c) return;
+    c.template = !!on;
+    if (on) { c.pinned = false; c.folderId = ''; c.link = normLink({}); state.index.settings.templatesOpen = true; updateLinkButton(); }
+    scheduleSave(id, true);
+    saveIndex().catch(() => {});
+    renderSide();
+    snack(on ? t('« {t} » est maintenant un modèle.', { t: c.title }) : t('« {t} » n’est plus un modèle : c’est un canvas ordinaire.', { t: c.title }), 'INFO');
+  }
+  /* « + Nouveau » : canvas vierge ou depuis un modèle */
+  async function newCanvasDialog() {
+    const tpls = templateList();
+    const fields = [{ name: 'title', label: t('Titre'), value: '', placeholder: tpls.length ? t('Vide : le nom du modèle') : '' }];
+    if (tpls.length) fields.push({ name: 'from', label: t('Partir de'), select: [{ value: '', label: t('Canvas vierge') }].concat(tpls.map((m) => ({ value: m.id, label: '🧩 ' + (m.title || t('Sans titre')) }))) });
+    const v = await formDialog(t('Nouveau canvas'), fields, t('Créer'));
+    if (!v) return;
+    if (v.from && state.canvases[v.from]) { await newFromTemplate(v.from, v.title); return; }
+    const id = await createCanvas((v.title || '').trim() || t('Nouveau canvas'));
+    openCanvas(id);
+  }
 
   /*@@TUTORIAL@@*/
 
@@ -5567,11 +5697,12 @@
           firstId = LANG === 'fr' ? made.fr : made.en;
         } else firstId = await createCanvas(t('Mon premier canvas'));
       }
+      if (!state.index.settings.templatesSeeded) { try { await createStarterTemplates(); } catch (e) { console.warn('[Kibellule Canvas] modèles fournis non créés', e); } }
       // canvas demandé par le plugin CRM (passerelle dans plugin.js)
       let wanted = null;
       try { const r = await sendToPlugin({ type: 'takePendingOpen' }, 3000); wanted = r && r.id; } catch (e) { /* plugin.js absent ou ancien */ }
       if (wanted && !state.canvases[wanted]) { await sleep(400); await reloadFromStorage(); }
-      openCanvas(wanted && state.canvases[wanted] ? wanted : (firstId || state.index.canvases[0].id));
+      openCanvas(wanted && state.canvases[wanted] ? wanted : (firstId || firstCanvasId()));
       kbReadyResolve();
       updateBackupHint();
       setStatus('');
