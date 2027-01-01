@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.4.0
+- **Version actuelle** : 1.4.1
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -414,6 +414,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.4.1 | Fiabilité (pistes relevées par une relecture du code par d’autres IA, vérifiées une à une) : kDrive avec message clair pour un jeton refusé ou expiré, délai maximal de 20 s, limite de 25 Mo pour l’aperçu et le téléchargement, réponses inattendues rattrapées ; tags automatiques des tâches relus juste avant l’écriture (un tag ajouté entre-temps est gardé, rien si la tâche a changé de projet) ; messages de `plugin.js` en français et en anglais, selon la langue courante de SP |
 | 1.4.0 | **Paiements partiels** des factures (CRM) : règlements par facture (date, montant), « + Règlement » et « Tout payé », statut calculé Envoyée / Partiellement payée / Payée, reste dû réel au tableau de bord et dans l’opportunité ; reprise automatique des factures « Payées » ; suggestion d’un utilisateur sur GitHub |
 | 1.3.0 | **Barre de mise en forme Markdown** (coffre et tuiles Note) ; **liens entre documents** `[[…]]` (choix du document, navigation avec retour, liens absents barrés et création, documents qui pointent ici, mise à jour au renommage, liens Obsidian) ; restauration d’une sauvegarde sans doublon des documents identiques |
 | 1.2.0 | **Coffre à MD** (documents Markdown synchronisés, dossiers, import de fichiers ou d'un dossier avec aperçu et remplacement des fichiers réimportés, sélection multiple, tuile Coffre, lecture et modification en plein écran, recherche) ; corrections : cliquer-glisser une photo la dupliquait (elle déplace maintenant sa tuile), le clic molette collait la sélection dans le canvas (il déplace maintenant la vue) |
@@ -434,7 +435,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.4.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.4.1 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
 - tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 26 tuiles enregistrées (dont une tuile Coffre par tutoriel) ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
@@ -446,6 +447,7 @@ Version 1.4.0 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - barre de mise en forme (gras, liste numérotée, cases à cocher) ; lien `[[Titre|mot]]` créé depuis la sélection ; lien valide et lien barré ; navigation, retour et documents qui pointent ici ; renommage suivi par les liens ; création d'un document depuis un lien absent ; barre complète et lien cliquable dans une tuile Note ;
 - sauvegarde puis restauration dans une installation vierge : documents, dossier vide, liens et tuiles Coffre récupérés, documents d'exemple non dupliqués ;
 - paiements partiels : ancienne facture « Payée » reprise comme réglée, acompte de 600 sur 1 800 (Partiellement payée, reste dû 1 200), tableau de bord recalculé, « Tout payé », suppression d'un règlement ;
+- `plugin.js` : messages qui suivent la langue de SP, kDrive sans jeton / jeton refusé / sans réponse / fichier trop lourd (annoncé ou non) / réponse illisible, fichier abîmé au téléchargement, tags automatiques (tag ajouté entre-temps gardé, tâche changée de projet ignorée, seconde tentative) ;
 - aucune erreur JavaScript, aucun message refusé par l'hôte simulé.
 
 Les tests des versions précédentes de chaque partie restent valables pour leurs fonctions (code repris tel quel).

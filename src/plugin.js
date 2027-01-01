@@ -2,7 +2,12 @@
    Réunit les anciens plugins « CRM Clients » et « Canvas Markdown ». Deux entrées de menu (CRM et Canvas)
    ouvrent la même interface (index.html), qui affiche l'une ou l'autre partie. */
 
-var IS_FR = String((PluginAPI.getCurrentLanguage && PluginAPI.getCurrentLanguage()) || 'fr').toLowerCase().indexOf('fr') === 0;
+/* Langue de Super Productivity, relue à chaque appel : les messages suivent un changement de langue. */
+function isFr() {
+  try { return String((PluginAPI.getCurrentLanguage && PluginAPI.getCurrentLanguage()) || 'fr').toLowerCase().indexOf('fr') === 0; }
+  catch (e) { return true; }
+}
+function T(fr, en) { return isFr() ? fr : en; }
 
 /* Vue demandée par une entrée de menu ou un raccourci. SP ne recharge pas l'interface si elle est déjà
    affichée (même route) : l'interface vient donc lire cette demande (message « takePendingView »). */
@@ -17,12 +22,12 @@ PluginAPI.registerMenuEntry({ label: 'Canvas', icon: 'dashboard', onClick: funct
 
 PluginAPI.registerShortcut({
   id: 'open-kibellule-crm',
-  label: IS_FR ? 'Ouvrir le CRM' : 'Open the CRM',
+  label: T('Ouvrir le CRM', 'Open the CRM'),
   onExec: function () { openView('crm'); },
 });
 PluginAPI.registerShortcut({
   id: 'open-kibellule-canvas',
-  label: IS_FR ? 'Ouvrir Canvas' : 'Open Canvas',
+  label: T('Ouvrir Canvas', 'Open Canvas'),
   onExec: function () { openView('canvas'); },
 });
 
@@ -60,7 +65,7 @@ function downloadDataUrl(filename, dataUrl) {
 /* Messages envoyés par l'interface (index.html) : l'iframe n'a pas accès à downloadFile ni aux secrets,
    et un lien ouvert depuis l'iframe hérite de son isolation (refusé par certains sites sur le web). */
 PluginAPI.onMessage(async function (msg) {
-  if (!msg || typeof msg !== 'object') return { ok: false, error: 'Message invalide' };
+  if (!msg || typeof msg !== 'object') return { ok: false, error: T('Message invalide', 'Invalid message') };
 
   if (msg.type === 'takePendingView') {
     var v = pendingView;
@@ -69,7 +74,7 @@ PluginAPI.onMessage(async function (msg) {
   }
 
   if (msg.type === 'downloadText') {
-    if (typeof msg.text !== 'string') return { ok: false, error: 'Contenu invalide' };
+    if (typeof msg.text !== 'string') return { ok: false, error: T('Contenu invalide', 'Invalid content') };
     await PluginAPI.downloadFile(cleanFileName(msg.filename, 'export.txt'), msg.text);
     return { ok: true };
   }
@@ -77,19 +82,20 @@ PluginAPI.onMessage(async function (msg) {
   if (msg.type === 'downloadBinary') {
     var platform = PluginAPI.cfg && PluginAPI.cfg.platform;
     if (platform === 'android' || platform === 'ios') {
-      return { ok: false, error: IS_FR ? 'Le téléchargement de fichiers binaires n’est pas disponible sur mobile.' : 'Downloading binary files is not available on mobile.' };
+      return { ok: false, error: T('Le téléchargement de fichiers binaires n’est pas disponible sur mobile.', 'Downloading binary files is not available on mobile.') };
     }
     if (typeof msg.dataUrl !== 'string' || msg.dataUrl.indexOf('data:') !== 0) {
-      return { ok: false, error: 'Contenu invalide' };
+      return { ok: false, error: T('Contenu invalide', 'Invalid content') };
     }
-    downloadDataUrl(cleanFileName(msg.filename, 'fichier'), msg.dataUrl);
+    try { downloadDataUrl(cleanFileName(msg.filename, 'fichier'), msg.dataUrl); }
+    catch (e) { return { ok: false, error: T('Fichier illisible : ', 'Unreadable file: ') + kdErr(e) }; }
     return { ok: true };
   }
 
   if (msg.type === 'openUrl') {
     // liens web, kDrive, email et téléphone, ouverts depuis la fenêtre principale
     var url = String(msg.url || '');
-    if (!/^(https?:\/\/|mailto:|tel:)/i.test(url) || url.length > 2000) return { ok: false, error: 'Lien refusé' };
+    if (!/^(https?:\/\/|mailto:|tel:)/i.test(url) || url.length > 2000) return { ok: false, error: T('Lien refusé', 'Link refused') };
     var w = window.open(url, '_blank', 'noopener,noreferrer');
     return { ok: true, opened: !!w };
   }
@@ -105,16 +111,20 @@ PluginAPI.onMessage(async function (msg) {
   if (msg.type === 'kdriveSetToken') {
     var clean = String(msg.token || '').trim().replace(/^bearer\s+/i, '').replace(/^["']|["']$/g, '').replace(/\s+/g, '');
     if (!/^[A-Za-z0-9._~+\/=-]{20,300}$/.test(clean)) {
-      return { ok: false, error: 'Ce texte ne ressemble pas à un jeton API Infomaniak (lettres et chiffres, sans accents ni tirets longs).' };
+      return { ok: false, error: T('Ce texte ne ressemble pas à un jeton API Infomaniak (lettres et chiffres, sans accents ni tirets longs).', 'This does not look like an Infomaniak API token (letters and digits, no accents or long dashes).') };
     }
     await PluginAPI.setSecret(KDRIVE_SECRET, clean);
     return { ok: true };
   }
   if (msg.type === 'kdriveHasToken') return { ok: true, has: !!(await PluginAPI.getSecret(KDRIVE_SECRET)) };
   if (msg.type === 'kdriveForget') { await PluginAPI.deleteSecret(KDRIVE_SECRET); return { ok: true }; }
-  if (msg.type === 'kdriveDrives') return kdriveDrives();
-  if (msg.type === 'kdriveList') return kdriveList(msg.driveId, msg.folderId);
-  if (msg.type === 'kdriveFile') return kdriveFile(msg.driveId, msg.fileId, msg.kind);
+  if (msg.type === 'kdriveDrives' || msg.type === 'kdriveList' || msg.type === 'kdriveFile') {
+    try {
+      if (msg.type === 'kdriveDrives') return await kdriveDrives();
+      if (msg.type === 'kdriveList') return await kdriveList(msg.driveId, msg.folderId);
+      return await kdriveFile(msg.driveId, msg.fileId, msg.kind);
+    } catch (e) { return { ok: false, code: 'exception', error: T('Réponse inattendue de kDrive : ', 'Unexpected kDrive response: ') + kdErr(e) }; }
+  }
 
   /* Canvas liés aux fiches du CRM : les deux parties partagent maintenant les mêmes données. */
   try {
@@ -130,13 +140,13 @@ PluginAPI.onMessage(async function (msg) {
     }
   } catch (e) { return { ok: false, error: kdErr(e) }; }
 
-  return { ok: false, error: 'Type de message inconnu' };
+  return { ok: false, error: T('Type de message inconnu', 'Unknown message type') };
 });
 
 /* ===== Canvas liés à un client ou un projet ===== */
 function safeId(id) { return /^[A-Za-z0-9_-]{1,64}$/.test(String(id || '')); }
 async function readCanvasMeta(id) {
-  try { var m = JSON.parse((await PluginAPI.loadSyncedData('canvas_' + id)) || 'null'); return m && m.id ? m : null; }
+  try { var m = JSON.parse((await PluginAPI.loadSyncedData('canvas_' + id)) || 'null'); return m && m.id === id ? m : null; }
   catch (e) { return null; }
 }
 async function listCanvases() {
@@ -184,12 +194,24 @@ async function kdAuth() {
   var t = await PluginAPI.getSecret(KDRIVE_SECRET);
   return t ? { Authorization: 'Bearer ' + t } : null;
 }
+var KD_TIMEOUT_MS = 20000;            // une requête bloquée ne doit pas attendre indéfiniment
+var KD_MAX_FILE_BYTES = 25 * 1024 * 1024; // aperçu ou téléchargement : au-delà, fichier chargé en mémoire trop lourd
 async function kdFetch(url) {
   var auth = await kdAuth();
-  if (!auth) return { ok: false, code: 'no_token', error: 'Aucun jeton kDrive sur cet appareil' };
+  if (!auth) return { ok: false, code: 'no_token', error: T('Aucun jeton kDrive sur cet appareil', 'No kDrive token on this device') };
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, KD_TIMEOUT_MS) : null;
   var res;
-  try { res = await fetch(url, { headers: auth }); }
-  catch (e) { return { ok: false, code: 'network', error: kdErr(e) }; }
+  try { res = await fetch(url, { headers: auth, signal: ctrl ? ctrl.signal : undefined }); }
+  catch (e) {
+    if (timer) clearTimeout(timer);
+    if (e && e.name === 'AbortError') return { ok: false, code: 'timeout', error: T('kDrive ne répond pas (délai dépassé).', 'kDrive did not respond (timed out).') };
+    return { ok: false, code: 'network', error: kdErr(e) };
+  }
+  if (timer) clearTimeout(timer);
+  if (res.status === 401 || res.status === 403) {
+    return { ok: false, code: 'auth', status: res.status, error: T('Jeton kDrive refusé ou expiré : enregistre-en un nouveau.', 'kDrive token refused or expired: save a new one.') };
+  }
   if (!res.ok) {
     var j = null; try { j = await res.json(); } catch (e2) { /* pas du JSON */ }
     return { ok: false, code: res.status === 404 ? 'not_found' : 'http', status: res.status,
@@ -209,7 +231,7 @@ async function kdriveDrives() {
 }
 
 async function kdriveList(driveId, folderId) {
-  if (!isId(driveId) || !isId(folderId)) return { ok: false, error: 'Identifiant invalide' };
+  if (!isId(driveId) || !isId(folderId)) return { ok: false, error: T('Identifiant invalide', 'Invalid identifier') };
   var items = [], cursor = null;
   for (var page = 0; page < 40; page++) {
     var url = KD_API + '/3/drive/' + driveId + '/files/' + folderId + '/files?with=supported_by' +
@@ -232,11 +254,20 @@ async function kdriveList(driveId, folderId) {
 
 async function kdriveFile(driveId, fileId, kind) {
   if (!isId(driveId) || !isId(fileId) || ['thumbnail', 'preview', 'download'].indexOf(kind) < 0) {
-    return { ok: false, error: 'Requête invalide' };
+    return { ok: false, error: T('Requête invalide', 'Invalid request') };
   }
   var r = await kdFetch(KD_API + '/2/drive/' + driveId + '/files/' + fileId + '/' + kind);
   if (!r.ok) return r;
+  var tooBig = function (size) {
+    return { ok: false, code: 'too_large', size: size, error: T('Fichier trop lourd pour être affiché ici (25 Mo au plus) : ouvre-le dans kDrive.', 'File too large to show here (25 MB max): open it in kDrive.') };
+  };
+  var declared = Number((r.res.headers && r.res.headers.get('content-length')) || 0);
+  if (declared > KD_MAX_FILE_BYTES) {
+    try { if (r.res.body && r.res.body.cancel) await r.res.body.cancel(); } catch (e) { /* déjà interrompue */ }
+    return tooBig(declared);
+  }
   var blob = await r.res.blob();
+  if (blob.size > KD_MAX_FILE_BYTES) return tooBig(blob.size);
   return { ok: true, dataUrl: await blobToDataUrl(blob), mime: blob.type, size: blob.size };
 }
 
@@ -249,20 +280,38 @@ async function kdriveFile(driveId, fileId, kind) {
     PluginAPI.registerHook(hook, function (payload) {
       var task = payload && payload.task;
       if (!task || task.parentId || !task.projectId) return;
-      setTimeout(async function () {
-        try {
-          var map = JSON.parse((await PluginAPI.loadSyncedData('projectTags')) || '{}') || {};
-          var want = map[task.projectId];
-          if (!want || !want.length) return;
-          var tags = await PluginAPI.getAllTags();
-          var exists = {};
-          tags.forEach(function (t) { exists[t.id] = true; });
-          var cur = (task.tagIds || []).slice();
-          var missing = want.filter(function (id) { return exists[id] && cur.indexOf(id) < 0; });
-          if (!missing.length) return;
-          await PluginAPI.updateTask(task.taskId || task.id, { tagIds: cur.concat(missing) });
-        } catch (e) { /* tâche supprimée entre-temps ou tag disparu : rien à faire */ }
-      }, 400);
+      var taskId = (payload && payload.taskId) || task.id;
+      if (!taskId) return;
+      setTimeout(function () { applyProjectTags(taskId, task, 0); }, 400);
     });
   } catch (e) { /* hook indisponible */ }
 })();
+/* On relit la tâche au moment d'écrire : un tag ajouté entre-temps par l'utilisateur est gardé,
+   et rien n'est fait si la tâche a été supprimée, est devenue une sous-tâche ou a changé de projet. */
+async function applyProjectTags(taskId, initial, attempt) {
+  try {
+    var map = JSON.parse((await PluginAPI.loadSyncedData('projectTags')) || '{}') || {};
+    var want = map[initial.projectId];
+    if (!Array.isArray(want) || !want.length) return;
+    var task = initial;
+    if (typeof PluginAPI.getTasks === 'function') {
+      var tasks = (await PluginAPI.getTasks()) || [];
+      task = null;
+      for (var i = 0; i < tasks.length; i++) if (tasks[i].id === taskId) { task = tasks[i]; break; }
+      if (!task) { // pas encore visible : une seule nouvelle tentative
+        if (attempt < 1) setTimeout(function () { applyProjectTags(taskId, initial, attempt + 1); }, 1000);
+        return;
+      }
+      if (task.parentId || task.projectId !== initial.projectId) return;
+    }
+    var tags = await PluginAPI.getAllTags();
+    var exists = {};
+    tags.forEach(function (t) { exists[t.id] = true; });
+    var cur = Array.isArray(task.tagIds) ? task.tagIds.slice() : [];
+    var missing = want.filter(function (id) { return exists[id] && cur.indexOf(id) < 0; });
+    if (!missing.length) return;
+    await PluginAPI.updateTask(taskId, { tagIds: cur.concat(missing) });
+  } catch (e) {
+    try { console.warn('[Kibellule CRM] tags automatiques non ajoutés', e); } catch (e2) { /* console indisponible */ }
+  }
+}

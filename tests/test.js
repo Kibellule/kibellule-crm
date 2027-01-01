@@ -467,6 +467,57 @@ async function appFrame(page, title) {
     await crm3.locator('[data-nav="dash"]').click(); await sleep(600);
     ok((await kpi()).includes('1200'), 'tableau de bord recalculé : 1 200 à encaisser');
   }
+  // 1.4.1 : fiabilité de plugin.js (messages dans la langue de SP, kDrive, tags automatiques)
+  {
+    await start(page, 'fr', true);
+    const call = (m) => page.evaluate((m) => window.PLUGIN_HANDLER(m), m);
+    let r = await call({ type: 'inconnu' });
+    ok(r.error === 'Type de message inconnu', 'message en français quand SP est en français');
+    await page.evaluate(() => { window.MOCK_LANG = 'en'; });
+    r = await call({ type: 'inconnu' });
+    ok(r.error === 'Unknown message type', 'changement de langue de SP : message en anglais, sans recharger');
+    await page.evaluate(() => { window.MOCK_LANG = 'fr'; });
+    r = await call({ type: 'kdriveDrives' });
+    ok(r.code === 'no_token', 'kDrive sans jeton : code no_token');
+    await page.evaluate(() => { window.MOCK_SECRET = 'x'.repeat(40); window.fetch = async () => new Response('{"error":{"code":"not_authorized"}}', { status: 401 }); });
+    r = await call({ type: 'kdriveDrives' });
+    ok(r.code === 'auth' && /refusé ou expiré/.test(r.error), 'kDrive 401 : « jeton refusé ou expiré » (code auth)');
+    await page.evaluate(() => { window.fetch = async () => { throw new DOMException('aborted', 'AbortError'); }; });
+    r = await call({ type: 'kdriveList', driveId: 1, folderId: 1 });
+    ok(r.code === 'timeout', 'kDrive sans réponse : code timeout');
+    await page.evaluate(() => { window.fetch = async () => new Response('x', { headers: { 'content-length': String(30 * 1024 * 1024) } }); });
+    r = await call({ type: 'kdriveFile', driveId: 1, fileId: 2, kind: 'download' });
+    ok(r.code === 'too_large', 'fichier kDrive annoncé à 30 Mo : refusé avant téléchargement');
+    await page.evaluate(() => { window.fetch = async () => new Response(new Uint8Array(26 * 1024 * 1024)); });
+    r = await call({ type: 'kdriveFile', driveId: 1, fileId: 2, kind: 'download' });
+    ok(r.code === 'too_large', 'fichier kDrive de 26 Mo sans taille annoncée : refusé');
+    await page.evaluate(() => { window.fetch = async () => new Response('pas du JSON', { status: 200 }); });
+    r = await call({ type: 'kdriveDrives' });
+    ok(r.ok === false && r.code === 'exception', 'réponse kDrive illisible : message propre, pas d’erreur brute');
+    r = await call({ type: 'downloadBinary', filename: 'a.pdf', dataUrl: 'data:application/pdf;base64,@@@' });
+    ok(r.ok === false && /illisible/.test(r.error), 'téléchargement d’un fichier abîmé : message propre');
+    // tags automatiques
+    await page.evaluate(async () => {
+      await window.mockIframeApi.persistDataSynced(JSON.stringify({ p1: ['t1'] }), 'projectTags');
+      window.MOCK_TAGS = [{ id: 't1' }, { id: 'tUser' }];
+      window.UPDATES = [];
+      window.MOCK_TASKS = [{ id: 'k1', projectId: 'p1', tagIds: ['tUser'] }, { id: 'k2', projectId: 'p2', tagIds: [] }];
+      window.HOOKS.taskCreated[0]({ task: { id: 'k1', projectId: 'p1', tagIds: [] } });
+      window.HOOKS.taskCreated[0]({ task: { id: 'k2', projectId: 'p1', tagIds: [] } });
+    });
+    await sleep(900);
+    let up = await page.evaluate(() => window.UPDATES);
+    ok(up.length === 1 && up[0].id === 'k1' && JSON.stringify(up[0].tagIds) === '["tUser","t1"]', 'tags automatiques : le tag ajouté entre-temps est gardé (' + JSON.stringify(up) + ')');
+    ok(!up.some((u) => u.id === 'k2'), 'tâche passée dans un autre projet : aucun tag ajouté');
+    await page.evaluate(() => {
+      window.UPDATES = []; window.MOCK_TASKS = [];
+      window.HOOKS.taskCreated[0]({ task: { id: 'k3', projectId: 'p1', tagIds: [] } });
+      setTimeout(() => { window.MOCK_TASKS = [{ id: 'k3', projectId: 'p1', tagIds: [] }]; }, 700);
+    });
+    await sleep(2000);
+    up = await page.evaluate(() => window.UPDATES);
+    ok(up.length === 1 && up[0].id === 'k3', 'tâche pas encore visible : ajoutée à la seconde tentative');
+  }
   console.log(fails ? fails + ' échec(s)' : 'TOUT OK');
   await b.close();
   server.close();

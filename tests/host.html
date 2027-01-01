@@ -5,7 +5,7 @@ const LANG = new URLSearchParams(location.search).get('lang')||'fr';
 const store = window.STORE = JSON.parse(localStorage.getItem('mockstore')||'{}');
 const persist=()=>localStorage.setItem('mockstore',JSON.stringify(store));
 const hooks={};
-let handler=null, iframe=null;
+let handler=null, iframe=null; window.HOOKS=hooks;
 const base = {
   cfg:{theme:new URLSearchParams(location.search).get('theme')||'dark',platform:'desktop'}, Hooks:{PERSISTED_DATA_CHANGED:'p',LANGUAGE_CHANGE:'l',DATA_CHANGED:'d',TASK_CREATED:'taskCreated'},
   async loadSyncedData(k){return store[k]??null}, async persistDataSynced(v,k){ if(v.length>256*1024) throw new Error('trop gros '+k); store[k]=v; persist(); },
@@ -19,10 +19,11 @@ const iframeApi = new Proxy(Object.assign({}, base, {
 }), {get:(t,p)=> p in t ? t[p] : (typeof p==='string' && p!=='then' ? (async()=>[]) : undefined)});
 window.mockIframeApi = iframeApi;
 const mainApi = Object.assign({}, base, {
-  getCurrentLanguage(){return LANG},
-  registerMenuEntry(c){MENU.push(c)}, registerShortcut(){}, onMessage(h){handler=h},
-  async downloadFile(n,t){DOWNLOADS.push(n); window.LAST_DOWNLOAD={name:n,text:t};}, async setSecret(){}, async getSecret(){return null}, async deleteSecret(){},
-  async updateTask(){}, onUnload(){},
+  getCurrentLanguage(){return window.MOCK_LANG||LANG},
+  registerMenuEntry(c){MENU.push(c)}, registerShortcut(){}, onMessage(h){handler=h; window.PLUGIN_HANDLER=h;},
+  async getTasks(){return window.MOCK_TASKS||[]}, async getAllTags(){return window.MOCK_TAGS||[{id:'t1',title:'Ida ZOLH',icon:'person'}]},
+  async downloadFile(n,t){DOWNLOADS.push(n); window.LAST_DOWNLOAD={name:n,text:t};}, async setSecret(){}, async getSecret(){return window.MOCK_SECRET||null}, async deleteSecret(){},
+  async updateTask(id,ch){(window.UPDATES=window.UPDATES||[]).push({id:id,tagIds:ch.tagIds})}, onUnload(){},
   showIndexHtmlAsView(){ if(iframe) return; iframe=document.createElement('iframe'); iframe.id='plug';
     const html=window.INDEX.replace('<head>','<head><script>window.PluginAPI=parent.mockIframeApi;<\/script>');
     iframe.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-modals');

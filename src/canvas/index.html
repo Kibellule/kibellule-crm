@@ -823,6 +823,10 @@
     "Lien web": "Web link",
     "Lien vers un document du coffre": "Link to a vault document",
   });
+  Object.assign(EN, {
+    'jeton kDrive refusé ou expiré : enregistre un nouveau jeton (⚙ Réglages kDrive)': 'kDrive token refused or expired: save a new token (⚙ kDrive settings)',
+    'kDrive ne répond pas (délai dépassé)': 'kDrive did not respond (timed out)',
+  });
   function tr(fr, p) { return t(fr, p); } // pour les fonctions où « t » désigne une variable locale
   function tooBigMsg(name, size) {
     return t('« {f} » fait {s} : Canvas accepte les fichiers jusqu’à {max}, pour garder la synchronisation légère sur tous tes appareils. Pour un fichier plus lourd, utilise une tuile kDrive ou un lien.',
@@ -3071,6 +3075,8 @@
   const kdReason = (e) => {
     if (!e) return '';
     if (e.code === 'no_token') return t('aucun jeton kDrive sur cet appareil');
+    if (e.code === 'auth') return t('jeton kDrive refusé ou expiré : enregistre un nouveau jeton (⚙ Réglages kDrive)');
+    if (e.code === 'timeout') return t('kDrive ne répond pas (délai dépassé)');
     if (e.code === 'not_found') return t('fichier introuvable (supprimé ?)');
     if (e.code === 'network') return t('pas de connexion à kDrive');
     if (e.status === 504) return t('kDrive ne répond pas depuis cette version (erreur 504)');
