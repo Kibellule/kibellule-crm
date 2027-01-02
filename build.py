@@ -2,7 +2,7 @@
 """Assemble le plugin Kibellule CRM pour Super Productivity.
 
     python3 build.py              le plugin
-    python3 build.py standalone   Canvas autonome : une page web, sans Super Productivity (voir docs/canvas-autonome.md)
+    python3 build.py standalone   Kozider : Canvas en une page web, sans Super Productivity (voir docs/kozider.md)
 
 Le plugin :
 - plugin/                          les fichiers du plugin (manifest.json, plugin.js, index.html, i18n/)
@@ -14,12 +14,12 @@ Sources :
 - src/shell/index.html    page d'accueil qui affiche l'une ou l'autre (remplit __APPS__)
 - src/tutorial/           contenu des deux canvas tutoriels, images et documents joints
 - src/plugin.js           code exécuté dans la fenêtre principale de Super Productivity
-- src/standalone/         ce qui remplace Super Productivity dans Canvas autonome (jamais inclus dans le plugin)
+- src/standalone/         ce qui remplace Super Productivity dans Kozider, la version autonome de Canvas (jamais inclus dans le plugin)
 """
 import base64, json, os, sys, zipfile
 
 VERSION = '1.7.1'
-STANDALONE_VERSION = '0.1.0'
+STANDALONE_VERSION = '0.2.0'
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 MAX_INDEX_HTML = 1024 * 1024  # limite de Super Productivity (MAX_PLUGIN_INDEX_HTML_SIZE)
@@ -106,7 +106,7 @@ def build():
 
 
 def build_standalone():
-    """Canvas seul, en une page : dist/kibellule-canvas-<version>.html"""
+    """Kozider : Canvas seul, en une page : dist/kozider-<version>.html"""
     canvas = read('canvas', 'index.html')
     alt = json.loads(read('standalone', 'textes.json'))
     for original, *_ in alt:
@@ -128,7 +128,7 @@ def build_standalone():
 
     page = fill(canvas, '  /*@@TUTORIAL@@*/\n', inside)
     page = fill(page, '<title>Canvas – Kibellule CRM</title>',
-                '<title>Kibellule Canvas</title>\n<meta name="generator" content="Kibellule Canvas %s">\n<script>\n%s</script>'
+                '<title>Kozider</title>\n<meta name="description" content="Kozider : penser, noter, relier.">\n<meta name="generator" content="Kozider %s">\n<script>\n%s</script>'
                 % (STANDALONE_VERSION, read('standalone', 'adapter.js')))
     page = fill(page, '</style>\n</head>', read('standalone', 'style.css') + '</style>\n</head>')
     page = fill(page, 'content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"')
@@ -137,10 +137,10 @@ def build_standalone():
     page = fill(page, "window.parent.postMessage({ type: 'PLUGIN_MESSAGE', messageId, message }, '*');",
                 "window.postMessage({ type: 'PLUGIN_MESSAGE', messageId, message }, '*');")
     os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
-    out = os.path.join(ROOT, 'dist', 'kibellule-canvas-%s.html' % STANDALONE_VERSION)
+    out = os.path.join(ROOT, 'dist', 'kozider-%s.html' % STANDALONE_VERSION)
     with open(out, 'w', encoding='utf-8', newline='\n') as f:
         f.write(page)
-    print('Canvas autonome : %s (%d octets)' % (os.path.relpath(out, ROOT), os.path.getsize(out)))
+    print('Kozider : %s (%d octets)' % (os.path.relpath(out, ROOT), os.path.getsize(out)))
 
 
 if __name__ == '__main__':

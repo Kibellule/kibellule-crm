@@ -1,4 +1,4 @@
-/* Tests de Canvas autonome dans Chromium, et de l'échange de sauvegardes avec le plugin (imitation de SP : tests/host.html).
+/* Tests de Kozider (Canvas autonome) dans Chromium, et de l'échange de sauvegardes avec le plugin (imitation de SP : tests/host.html).
    Lancer après « python3 build.py » et « python3 build.py standalone » :  node tests/standalone.test.js
    Un seul scénario :  node tests/standalone.test.js telephone */
 const { chromium } = require('playwright');
@@ -7,7 +7,7 @@ const path = require('path');
 const http = require('http');
 const ROOT = path.join(__dirname, '..');
 const version = /STANDALONE_VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8'))[1];
-const FILE = path.join(ROOT, 'dist', 'kibellule-canvas-' + version + '.html');
+const FILE = path.join(ROOT, 'dist', 'kozider-' + version + '.html');
 const HTML = fs.readFileSync(FILE);
 const PLUGIN = ['index.html', 'plugin.js'].map((f) => fs.readFileSync(path.join(ROOT, 'plugin', f), 'utf8'));
 const EMBED = '<!doctype html><script>window.GOT=[];addEventListener("message",(e)=>GOT.push(e.data))</script><iframe src="/" style="width:1400px;height:900px"></iframe>';
@@ -87,11 +87,12 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
   const scenarios = {
     async demarrage() {
       const p = await open();
-      await waitTitle(p, 'Découvrir Canvas');
+      await waitTitle(p, 'Découvrir Kozider');
       const list = await titles(p);
-      ok(list[0] === 'Découvrir Canvas' && list[1] === 'Discover Canvas', 'premier lancement : tutoriels FR puis EN');
+      ok(list[0] === 'Découvrir Kozider' && list[1] === 'Discover Kozider', 'premier lancement : tutoriels FR puis EN');
       const text = await p.evaluate(() => document.body.innerText + [...document.querySelectorAll('[title]')].filter((e) => e.offsetParent).map((e) => e.title).join('\n'));
       const left = text.split('\n').filter((l) => /Super Productivity|kDrive|plugin\.js|\bSP\b/.test(l));
+      ok((await p.title()) === 'Kozider' && /^Kozider/.test(await p.locator('#side').innerText()) && !/Kibellule Canvas/.test(text), 'nom affiché : Kozider');
       ok(!left.length, 'aucun texte visible sur Super Productivity ou kDrive' + (left.length ? ' : ' + left.join(' | ') : ''));
       await p.click('#btnAdd');
       ok((await p.locator('#addMenu [data-add]').count()) === 5 && !(await p.locator('[data-add="kdrive"]').count()), 'menu Ajouter : 5 types, sans kDrive');
@@ -102,19 +103,19 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
       ok(/\.jpg$/.test(jpg.name) && jpg.buf[0] === 0xff && jpg.buf[1] === 0xd8 && jpg.buf.length > 20000, 'export JPG : ' + jpg.name + ', ' + jpg.buf.length + ' octets');
       await p.click('#btnCanvas');
       const md = await download(p, () => p.click('#cvMenu [data-cm="md"]').then(async () => { const b = p.locator('#modal button[type="submit"]'); if (await b.count()) await b.click(); }));
-      ok(/\.md$/.test(md.name) && md.buf.toString('utf8').includes('# Découvrir Canvas'), 'export Markdown avec accents');
+      ok(/\.md$/.test(md.name) && md.buf.toString('utf8').includes('# Découvrir Kozider'), 'export Markdown avec accents');
       await p.locator('#fileDoc').setInputFiles({ name: 'gros.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(900 * 1024, 7) });
       await p.waitForSelector('.kc-snack');
       const snack = await p.locator('.kc-snack').last().innerText();
       ok(/500 Ko/.test(snack) && !/kDrive|synchron/.test(snack), 'message affiché pour un fichier trop lourd : ' + snack);
       await p.reload();
-      await waitTitle(p, 'Découvrir Canvas');
+      await waitTitle(p, 'Découvrir Kozider');
       ok((await titles(p)).length === list.length, 'rechargement : pas de nouveau tutoriel');
       await p.context().close();
     },
     async langueEtTheme() {
       const p = await open({ locale: 'de-DE', colorScheme: 'dark' });
-      await waitTitle(p, 'Discover Canvas');
+      await waitTitle(p, 'Discover Kozider');
       const theme = () => p.evaluate(() => document.documentElement.dataset.theme);
       ok((await p.locator('#btnExportAll').innerText()) === 'Backup' && (await p.locator('#kcTheme option').first().innerText()) === 'Auto theme', 'navigateur en allemand : interface en anglais');
       ok((await theme()) === 'dark', 'thème sombre du système suivi');
@@ -125,34 +126,34 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
       await p.selectOption('#kcLang', 'fr');
       ok((await theme()) === 'dark' && (await p.locator('#btnExportAll').innerText()) === 'Sauvegarde', 'thème et langue choisis appliqués sans rechargement');
       await p.reload();
-      await waitTitle(p, 'Discover Canvas');
+      await waitTitle(p, 'Discover Kozider');
       ok((await theme()) === 'dark' && (await p.locator('#btnExportAll').innerText()) === 'Sauvegarde' && (await p.inputValue('#kcLang')) === 'fr', 'thème et langue gardés');
       await p.context().close();
     },
     async fermetureRapide() {
       const p = await open();
-      await waitTitle(p, 'Découvrir Canvas');
+      await waitTitle(p, 'Découvrir Kozider');
       await p.locator('.card-note').first().dblclick({ position: { x: 150, y: 150 } });
       await p.locator('.card textarea').first().fill('TEXTE TAPÉ JUSTE AVANT DE FERMER');
       await p.close({ runBeforeUnload: true }); // avant les 0,7 s d'attente de l'enregistrement
       const p2 = await p.context().newPage();
       await p2.goto(URL);
-      await waitTitle(p2, 'Découvrir Canvas');
+      await waitTitle(p2, 'Découvrir Kozider');
       ok((await p2.locator('#world').innerText()).includes('TEXTE TAPÉ JUSTE AVANT DE FERMER'), 'onglet fermé juste après la frappe : texte gardé');
       ok(await p2.evaluate(() => !Object.keys(localStorage).some((k) => /journal/.test(k))), 'journal de fermeture vidé après reprise');
       // journal périmé : la donnée a changé depuis, il ne doit pas l'écraser
       await p2.evaluate(() => localStorage.setItem('kibellule-canvas-journal-vieux', JSON.stringify([['index', 'autre', '{}']])));
       await p2.reload();
-      await waitTitle(p2, 'Découvrir Canvas');
+      await waitTitle(p2, 'Découvrir Kozider');
       ok((await titles(p2)).length > 1, 'journal périmé ignoré');
       await p2.context().close();
     },
     async deuxOnglets() {
       const a = await open();
-      await waitTitle(a, 'Découvrir Canvas');
+      await waitTitle(a, 'Découvrir Kozider');
       const b = await a.context().newPage();
       await b.goto(URL);
-      await waitTitle(b, 'Découvrir Canvas');
+      await waitTitle(b, 'Découvrir Kozider');
       await a.locator('.card-note').first().dblclick({ position: { x: 150, y: 150 } });
       await a.locator('.card textarea').first().fill('ÉCRIT DANS LE PREMIER ONGLET');
       let seen = true;
@@ -167,7 +168,7 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
       await pl.f.waitForFunction(() => document.querySelector('#canvasList').innerText.includes('Projet Dupont'));
       const fromPlugin = await pluginBackup(pl);
       const p = await open();
-      await waitTitle(p, 'Découvrir Canvas');
+      await waitTitle(p, 'Découvrir Kozider');
       await importBackup(p, fromPlugin);
       await p.waitForFunction(() => document.querySelector('#canvasList').innerText.includes('Projet Dupont'));
       await p.locator('#canvasList li[data-canvas]', { hasText: 'Projet Dupont' }).first().click();
@@ -176,7 +177,7 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
       ok((await p.locator('a[data-kd-link]').count()) > 0 && !(await p.locator('.kd-missing').count()), 'tuile kDrive importée : lien gardé, sans erreur');
       ok(!/tag supprimé|projet supprimé/.test(await p.locator('#side').innerText()), 'lien client importé : gardé sans être affiché');
       const back = await download(p, () => p.click('#btnExportAll'));
-      ok(/^kibellule-canvas-\d{4}-\d\d-\d\d\.json$/.test(back.name), 'sauvegarde téléchargée : ' + back.name);
+      ok(/^kozider-\d{4}-\d\d-\d\d\.json$/.test(back.name), 'sauvegarde téléchargée : ' + back.name);
       const alone = JSON.parse(back.buf.toString('utf8')), first = JSON.parse(fromPlugin);
       ok(alone.format === first.format && alone.version === first.version && essence(alone) === essence(first), 'plugin → autonome : même contenu (tuiles, photo, dessin, fond, lien, coffre)');
       const pl2 = await plugin(browser, port);
@@ -193,7 +194,7 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
     },
     async telephone() {
       const p = await open({ viewport: { width: 360, height: 700 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-      await waitTitle(p, 'Découvrir Canvas');
+      await waitTitle(p, 'Découvrir Kozider');
       const cdp = await p.context().newCDPSession(p);
       const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
       const gesture = async (from, to) => { // tous les doigts se posent l'un après l'autre, bougent, puis se lèvent
@@ -276,7 +277,7 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
     },
     async fichierEtCadre() {
       const f = await open({}, 'file://' + FILE);
-      await waitTitle(f, 'Découvrir Canvas');
+      await waitTitle(f, 'Découvrir Kozider');
       await f.fill('#canvasTitle', 'Depuis un fichier');
       await f.keyboard.press('Tab');
       await waitStore(f, (s) => s.includes('Depuis un fichier'));
@@ -286,7 +287,7 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
       await f.context().close();
       const e = await open({}, URL + 'embed');
       const inner = e.frames()[1];
-      await waitTitle(inner, 'Découvrir Canvas');
+      await waitTitle(inner, 'Découvrir Kozider');
       const d = await download(e, () => inner.click('#btnExportAll'));
       ok(d.buf.length > 1000 && (await e.evaluate(() => GOT.length)) === 0, 'dans le cadre d’un autre site : rien ne lui est envoyé');
       await e.context().close();

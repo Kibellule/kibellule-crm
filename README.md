@@ -41,17 +41,17 @@ Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0
 
 Toutes les données sont enregistrées dans Super Productivity et suivent sa synchronisation. La documentation complète est dans [`docs/documentation.md`](docs/documentation.md).
 
-## Canvas sans Super Productivity (version d'essai)
+## Kozider : Canvas sans Super Productivity (version d'essai)
 
-Canvas peut aussi s'utiliser seul, dans un navigateur : une page HTML, sans compte ni serveur. Les canvas restent dans le navigateur, et les sauvegardes s'échangent avec le plugin. Mode d'emploi et limites : [`docs/canvas-autonome.md`](docs/canvas-autonome.md).
+**Kozider** : penser, noter, relier. C'est Canvas seul, dans un navigateur : une page HTML, sans compte ni serveur. Les canvas restent dans le navigateur, et les sauvegardes s'échangent avec le plugin. Mode d'emploi et limites : [`docs/kozider.md`](docs/kozider.md).
 
 ## Développement
 
 ```bash
 python3 build.py                 # crée plugin/ et dist/kibellule-crm-<version>.zip
-python3 build.py standalone      # crée dist/kibellule-canvas-<version>.html (Canvas autonome)
+python3 build.py standalone      # crée dist/kozider-<version>.html
 node tests/test.js               # tests dans Chromium (Playwright) avec une imitation de Super Productivity
-node tests/standalone.test.js    # tests de Canvas autonome (après les deux constructions)
+node tests/standalone.test.js    # tests de Kozider (après les deux constructions)
 ```
 
 Organisation des sources : voir la section « Architecture » de la [documentation](docs/documentation.md).

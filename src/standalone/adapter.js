@@ -1,9 +1,10 @@
-/* Canvas autonome – adaptateur navigateur.
+/* Kozider (Canvas autonome) – adaptateur navigateur.
    Fournit à src/canvas/index.html le même « PluginAPI » que Super Productivity (stockage, langue, thème, messages)
    et répond aux messages normalement traités par src/plugin.js (téléchargements, liens). Chargé avant le reste de la page.
    Les données vont dans IndexedDB : localStorage est limité à environ 5 Mo, trop peu pour des photos. */
 (function () {
   'use strict';
+  // Noms d'avant « Kozider », à ne pas changer : ce sont eux qui retrouvent les canvas déjà enregistrés dans les navigateurs.
   var DB_NAME = 'kibellule-canvas', STORE = 'data', PREFS = 'kibellule-canvas-prefs', JOURNAL = 'kibellule-canvas-journal-';
   var hooks = {};
   function fire(name, payload) { (hooks[name] || []).forEach(function (f) { try { f(payload); } catch (e) { console.error(e); } }); }
@@ -105,7 +106,7 @@
   }
   function handle(msg) {
     try {
-      if (msg.type === 'downloadText') { download(cleanFileName(msg.filename, 'export.txt'), new Blob([msg.text], { type: 'text/plain;charset=utf-8' })); return { ok: true }; }
+      if (msg.type === 'downloadText') { download(cleanFileName(msg.filename, 'export.txt').replace(/^kibellule-canvas-/, 'kozider-'), new Blob([msg.text], { type: 'text/plain;charset=utf-8' })); return { ok: true }; }
       if (msg.type === 'downloadBinary') { download(cleanFileName(msg.filename, 'fichier'), dataUrlBlob(msg.dataUrl)); return { ok: true }; }
       if (msg.type === 'openUrl' && /^(https?:\/\/|mailto:|tel:)/i.test(String(msg.url || ''))) { window.open(msg.url, '_blank', 'noopener,noreferrer'); return { ok: true }; }
       if (msg.type === 'takePendingOpen') return { ok: true, id: null };

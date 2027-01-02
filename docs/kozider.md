@@ -1,13 +1,15 @@
-# Canvas autonome
+# Kozider
 
-Canvas seul, dans un navigateur, sans Super Productivity ni CRM. C'est **une seule page HTML** : pas de serveur, pas de compte, pas d'installation. Le nom « Kibellule Canvas » et le numéro 0.1.0 sont provisoires.
+**Penser, noter, relier.**
+
+Kozider est Canvas seul, dans un navigateur, sans Super Productivity ni CRM. C'est **une seule page HTML** : pas de serveur, pas de compte, pas d'installation.
 
 ## Mode d'emploi
 
 **Fabriquer la page**
 
 ```bash
-python3 build.py standalone   # crée dist/kibellule-canvas-<version>.html
+python3 build.py standalone   # crée dist/kozider-<version>.html
 ```
 
 **L'utiliser**, au choix :
@@ -19,6 +21,8 @@ python3 build.py standalone   # crée dist/kibellule-canvas-<version>.html
 **Au doigt** : un doigt déplace la vue (sur une tuile aussi), deux doigts zooment, deux touchers sur le fond créent une note. L'en-tête d'une tuile sert à la déplacer. Sur téléphone, **Ajouter**, **Dessiner**, **Coffre** et le zoom sont en bas de l'écran, et la liste des canvas s'ouvre avec le bouton en haut à gauche.
 
 **Passer du plugin à la version autonome, ou l'inverse** : bouton **Sauvegarde** d'un côté, **Importer** de l'autre. Tuiles, photos, documents, dessins, fonds, modèles et coffre suivent.
+
+**Passer de « Kibellule Canvas » 0.1.0 à Kozider** : les canvas déjà enregistrés sont repris si la page garde la même adresse web. Pour un fichier ouvert par double-clic, Chromium les reprend aussi malgré le nouveau nom de fichier ; ce n'est pas garanti dans les autres navigateurs. Faire une **Sauvegarde** dans l'ancienne page d'abord, puis **Importer** dans la nouvelle si la liste est vide.
 
 **Mettre à jour** : garder le même navigateur et la même adresse. Pour un fichier ouvert par double-clic, garder le même dossier et le même nom de fichier. Faire une sauvegarde avant.
 
@@ -71,7 +75,7 @@ Vérifiés : premier lancement, langue et thème, exports JPG et Markdown, ongle
 
 **Données des clients.** Tu hébergerais des données pour le compte de tes abonnés. La [CNIL](https://cnil.fr/reglement-europeen-sur-la-protection-des-donnees-un-guide-pour-accompagner-les-sous-traitants) range les hébergeurs et éditeurs de logiciels en ligne parmi les sous-traitants : registre, sécurité, aide en cas de fuite de données. CGV, résiliation en ligne, TVA et statut de l'activité sont à valider avec un professionnel.
 
-**Code public et abonnement.** La licence MIT permet à d'autres d'héberger et de vendre Canvas. Ce que tu vendrais, c'est le service : hébergement, partage, sauvegardes, support. Le code du serveur peut rester dans un dépôt privé.
+**Code public et abonnement.** La licence MIT permet à d'autres d'héberger et de vendre Kozider. Ce que tu vendrais, c'est le service : hébergement, partage, sauvegardes, support. Le code du serveur peut rester dans un dépôt privé.
 
 ### Choix à faire par Christophe
 
@@ -80,5 +84,5 @@ Vérifiés : premier lancement, langue et thème, exports JPG et Markdown, ongle
 3. **Hébergement** : service tout prêt (moins d'entretien) ou serveur à toi (plus de contrôle) ? *Conseil : service tout prêt, avec des données dans l'Union européenne.*
 4. **Code du serveur** : public ou privé ? *Conseil : privé au début ; l'ouvrir plus tard reste possible, l'inverse non.*
 5. **Prix et version gratuite** : quel tarif, et quelles limites ? *À décider après les premiers retours ; je n'ai pas étudié la concurrence.*
-6. **Nom et adresse du site** : « Kibellule Canvas » ? *Disponibilité non vérifiée.*
+6. **Adresse du site** : le nom est choisi, Kozider. *L'adresse web reste à réserver.*
 7. **Temps à y consacrer** : pannes, sauvegardes et support ne s'arrêtent pas une fois le service lancé.

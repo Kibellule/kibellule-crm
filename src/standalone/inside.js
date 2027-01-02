@@ -1,4 +1,4 @@
-  /* ================= Canvas autonome =================
+  /* ================= Kozider (Canvas autonome) =================
      Inséré par build.py dans le script de Canvas, à la place des tutoriels du plugin : adapte les textes, retire ce qui
      dépend de Super Productivity et ajoute les réglages de langue et de thème. Le plugin ne contient pas ce code. */
   const KS = window.KibelluleStandalone;
@@ -15,6 +15,7 @@
   // liens vers un client ou un projet SP : gardés dans les données (retour possible vers le plugin), mais pas affichés
   linkNames = () => [];
   renderLinkFilter = () => {};
+  $('#side .side-head strong').textContent = 'Kozider';
   $('#linkFilter').remove();
   $('#addMenu [data-add="kdrive"]').remove();
   const pluginMenuHtml = canvasMenuHtml;
@@ -73,14 +74,14 @@
   const TUTO_LOGO = /*@@TUTO_LOGO@@*/;
   const TUTO_ALONE = {
     fr: {
-      title: 'Découvrir Canvas', vault: { title: 'Bienvenue dans le coffre', content: '# Bienvenue dans le coffre 🗄\n\n' +
+      title: 'Découvrir Kozider', vault: { title: 'Bienvenue dans le coffre', content: '# Bienvenue dans le coffre 🗄\n\n' +
         'Le **coffre à MD** range tes documents Markdown dans ce navigateur.\n\n' +
         '- **🗄 Coffre** (touche K) : créer un document, importer des fichiers `.md` ou **tout un dossier**, rechercher\n' +
         '- Une **tuile Coffre** liste les documents utiles au canvas en cours\n' +
         '- En mode **Modifier**, sélectionne un mot puis **📄 [[ ]]** pour le relier à un autre document\n\n' +
         '> Retirer un document d’une tuile ne le supprime pas du coffre.' },
       draw: 'Dessiner ✏️ : flèches, cadres, textes',
-      hello: '# Bienvenue dans Canvas 👋\n\nDes tableaux libres pour mettre tes idées en forme : notes, listes, liens, photos, documents et dessins.\n\n' +
+      hello: '# Bienvenue dans Kozider 👋\n\n**Penser, noter, relier.** Des tableaux libres pour mettre tes idées en forme : notes, listes, liens, photos, documents et dessins.\n\n' +
         'Ce canvas est un **mini tuto** : déplace, modifie ou supprime les tuiles librement.',
       data: '## ⚠️ Tes données\n\nElles restent **dans ce navigateur**, sur cet appareil. Rien n’est envoyé en ligne, sauf l’adresse d’un site si tu demandes sa capture.\n\n' +
         'Vider les données du navigateur **efface tes canvas** : fais des **sauvegardes** (bas de la liste à gauche).',
@@ -88,18 +89,18 @@
       note: '## Une note Markdown\n\nDouble-clique pour la modifier.\n\n**gras**, *italique*, ~~barré~~, `code`\n\n> Une citation\n\n- [x] Une case cochée\n- [ ] Une case à cocher : clique dessus !',
       tips: '## Organiser et partager\n\n- **＋ Ajouter** (touche N) : note, liste, lien, photo, document\n- **✏️ Dessiner** (Maj+D), **F** pour tout afficher, Ctrl+Z pour annuler\n' +
         '- Menu **Canvas** : fond, tonalité, modèle, export en image JPG ou en Markdown\n- **⋯** ou clic droit dans la liste : renommer, dupliquer, supprimer\n- Langue et thème : en bas de la liste\n- Au doigt : pince pour zoomer',
-      plugin: 'Canvas existe aussi en plugin, relié à un CRM, tes projets et tes tâches. Les **sauvegardes** passent de l’un à l’autre.',
+      plugin: 'Kozider vient de Canvas, un plugin relié à un CRM, tes projets et tes tâches. Les **sauvegardes** passent de l’un à l’autre.',
       vaultCard: 'Coffre à MD',
     },
     en: {
-      title: 'Discover Canvas', vault: { title: 'Welcome to the vault', content: '# Welcome to the vault 🗄\n\n' +
+      title: 'Discover Kozider', vault: { title: 'Welcome to the vault', content: '# Welcome to the vault 🗄\n\n' +
         'The **MD vault** keeps your Markdown documents in this browser.\n\n' +
         '- **🗄 Vault** (K key): create a document, import `.md` files or **a whole folder**, search\n' +
         '- A **Vault tile** lists the documents you need for the current canvas\n' +
         '- In **Edit** mode, select a word then **📄 [[ ]]** to link it to another document\n\n' +
         '> Removing a document from a tile does not delete it from the vault.' },
       draw: 'Draw ✏️: arrows, frames, text',
-      hello: '# Welcome to Canvas 👋\n\nFree-form boards to shape your ideas: notes, lists, links, photos, documents and drawings.\n\n' +
+      hello: '# Welcome to Kozider 👋\n\n**Think, note, connect.** Free-form boards to shape your ideas: notes, lists, links, photos, documents and drawings.\n\n' +
         'This canvas is a **mini tutorial**: move, edit or delete the tiles freely.',
       data: '## ⚠️ Your data\n\nIt stays **in this browser**, on this device. Nothing is sent online, except a site address when you ask for its screenshot.\n\n' +
         'Clearing the browser data **erases your canvases**: make **backups** (bottom of the list on the left).',
@@ -107,7 +108,7 @@
       note: '## A Markdown note\n\nDouble-click to edit it.\n\n**bold**, *italic*, ~~strikethrough~~, `code`\n\n> A quote\n\n- [x] A checked box\n- [ ] A checkbox: click it!',
       tips: '## Organize and share\n\n- **＋ Add** (N key): note, list, link, photo, document\n- **✏️ Draw** (Shift+D), **F** to show everything, Ctrl+Z to undo\n' +
         '- **Canvas** menu: background, tone, template, export as a JPG image or Markdown\n- **⋯** or right-click in the list: rename, duplicate, delete\n- Language and theme: bottom of the list\n- Touch: pinch to zoom',
-      plugin: 'Canvas also exists as a plugin, connected to a CRM, your projects and your tasks. **Backups** move from one to the other.',
+      plugin: 'Kozider comes from Canvas, a plugin connected to a CRM, your projects and your tasks. **Backups** move from one to the other.',
       vaultCard: 'MD vault',
     },
   };
