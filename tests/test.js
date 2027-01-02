@@ -861,7 +861,43 @@ async function addTile(f, type) { await f.locator('#btnAdd').click(); await slee
     const fromCrm = ms.find((m) => m.title === 'Ida ZOLH');
     ok(fromCrm && fromCrm.link.tagId === 't1' && !fromCrm.template && (await cardsOf(fromCrm.id)) === 6 && (await drawOf(fromCrm.id)) === 3, 'canvas créé depuis le CRM : lié au client, avec les 6 tuiles et les 3 dessins du modèle');
     ok((await visibleApp(page)) === 'Canvas' && (await ct.evaluate(() => document.querySelector('#canvasTitle').value)) === 'Ida ZOLH' && (await ct.evaluate(() => document.querySelectorAll('#world .card').length)) === 6, 'Canvas s’ouvre sur ce canvas, tuiles affichées');
-    // photos partagées : supprimer un modèle ne touche pas les photos de ses copies
+    const openCv = async () => { await page.evaluate(() => openMenu('Canvas')); await sleep(800); };
+    // 1.7.1 : actions depuis la liste de gauche (bouton ⋯, clic droit, double-clic)
+    await page.evaluate(() => openMenu('Canvas')); await sleep(800);
+    const row = (title) => ct.locator('#canvasList li[data-canvas]', { hasText: title }).first();
+    const current0 = await ct.evaluate(() => document.querySelector('#canvasTitle').value);
+    await row('Kibellule CRM tutorial').hover(); await sleep(200);
+    await row('Kibellule CRM tutorial').locator('[data-more]').click(); await sleep(350);
+    const rm = await ct.locator('#rowMenu.open').innerText();
+    ok(/Renommer/.test(rm) && /Dupliquer/.test(rm) && /Enregistrer comme modèle/.test(rm) && /Supprimer le canvas/.test(rm), 'bouton ⋯ d’une ligne : Renommer, Dupliquer, Épingler, Dossier, Modèle, Supprimer');
+    await page.screenshot({ path: path.join(OUT, 'menu-ligne.png') });
+    await ct.locator('#rowMenu [data-rm="rename"]').click(); await sleep(300);
+    await ct.locator('#modal input[name="title"]').fill('Tutoriel anglais'); await ct.locator('#modal button[type="submit"]').click(); await sleep(1200);
+    ok(await row('Tutoriel anglais').count() === 1 && (await ct.evaluate(() => document.querySelector('#canvasTitle').value)) === current0, '⋯ › Renommer : un canvas non ouvert est renommé, le canvas ouvert ne change pas');
+    // clic droit → Enregistrer comme modèle
+    await row('Tutoriel anglais').click({ button: 'right' }); await sleep(350);
+    ok(await ct.locator('#rowMenu.open').count() === 1, 'clic droit sur une ligne : le menu s’ouvre');
+    await ct.locator('#rowMenu [data-rm="savetpl"]').click(); await sleep(300);
+    await ct.locator('#modal button[type="submit"]').click(); await sleep(1500);
+    ms = await metas();
+    ok(ms.some((m) => m.title === 'Tutoriel anglais' && m.template) && ms.some((m) => m.title === 'Tutoriel anglais' && !m.template), 'clic droit › Enregistrer comme modèle : copie rangée dans « Modèles »');
+    // double-clic → renommer
+    await row('Projet Atelier Lumen').dblclick(); await sleep(400);
+    ok(await ct.locator('#modal input[name="title"]').count() === 1, 'double-clic sur un titre : fenêtre Renommer');
+    await page.keyboard.press('Escape'); await sleep(200);
+    // supprimer un canvas non ouvert
+    await openCv();
+    const before = await ct.evaluate(() => document.querySelector('#canvasTitle').value);
+    const tplRow = ct.locator('#canvasList li[data-group="tpl"]', { hasText: 'Tutoriel anglais' });
+    await tplRow.click({ button: 'right' }); await sleep(350);
+    const tm = await ct.locator('#rowMenu.open').innerText();
+    ok(/Nouveau canvas depuis ce modèle/.test(tm) && /Supprimer le modèle/.test(tm) && !/Épingler/.test(tm), 'menu d’un modèle dans la liste : actions de modèle, pas d’épinglage');
+    await ct.locator('#rowMenu [data-rm="del"]').click(); await sleep(300);
+    await ct.locator('#modal button[type="submit"]').click(); await sleep(1500);
+    ms = await metas();
+    ok(!ms.some((m) => m.title === 'Tutoriel anglais' && m.template) && (await ct.evaluate(() => document.querySelector('#canvasTitle').value)) === before, '⋯ › Supprimer : le modèle est supprimé, le canvas ouvert reste affiché');
+    await row('Tutoriel anglais').click({ button: 'right' }); await sleep(300); await page.keyboard.press('Escape'); await sleep(300);
+    ok(await ct.locator('#rowMenu.open').count() === 0, 'Échap ferme le menu de ligne');
     // modèles fournis en anglais
     await start(page, 'en', true);
     await page.evaluate(() => openMenu('Canvas')); await sleep(4500);

@@ -1,6 +1,6 @@
 # Kibellule CRM — plugin pour Super Productivity
 
-- **Version actuelle** : 1.7.0
+- **Version actuelle** : 1.7.1
 - **Super Productivity** : 20.1.0 minimum (`minSupVersion`)
 - **Identifiant du plugin** : `kibellule-crm`
 - **Langues** : français, anglais (anglais pour toutes les langues autres que le français)
@@ -211,7 +211,7 @@ La barre flotte au-dessus du canvas, en trois groupes, avec les noms des command
 
 #### Canvas (la « base de données »)
 - Liste des canvas dans le menu de gauche ; **recherche plein texte** dans tous les canvas (notes, listes, liens, légendes, noms de fichiers).
-- Créer, renommer, supprimer, **dupliquer** un canvas (icône au survol).
+- Créer, renommer, supprimer, **dupliquer** un canvas **depuis la liste** : bouton **⋯** au survol ou **clic droit** sur un canvas (Ouvrir, Renommer, Dupliquer, Épingler, Ranger dans un dossier, Enregistrer comme modèle, Supprimer ; pour un modèle : Nouveau canvas depuis ce modèle, Ne plus en faire un modèle). **Double-clic** sur un titre : renommer. Flèches haut / bas et Échap dans le menu.
 - **Réordonner** par clic maintenu puis glisser (aussi d'un dossier à l'autre, ou vers « Épinglés »).
 - **Dossiers** (bouton « + Dossier ») : renommer, supprimer (les canvas sont gardés), replier ; icône 📁 au survol d'un canvas pour le ranger.
 - **Épingler** (icône punaise au survol) : le canvas reste en haut de la liste, hors des dossiers.
@@ -448,6 +448,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 | Version | Principaux changements |
 |---|---|
+| 1.7.1 | **Actions depuis la liste de gauche** : bouton ⋯ et clic droit sur un canvas (renommer, dupliquer, épingler, dossier, modèle, supprimer, même un canvas qui n'est pas ouvert), double-clic pour renommer |
 | 1.7.0 | **Modèles de canvas** : section « Modèles », création depuis un modèle (« + Nouveau », menu Canvas, **fiche client du CRM**), « Enregistrer comme modèle », export / import d'un modèle, **3 modèles fournis** (présentation de projet, charte graphique, séance de coaching) ; la liste de gauche n'est plus réécrite sans changement (un clic pouvait être perdu pendant un enregistrement) |
 | 1.6.1 | Corrections : listes déroulantes lisibles en thème sombre (ex. « Lier ce canvas »), boutons principaux qui gardent leur couleur au survol, coffre : « Ajouter une tuile » reprend directement les documents cochés |
 | 1.6.0 | **Nouvelle barre de Canvas**, d'après les principes de design d'Apple : trois groupes flottants en verre dépoli, noms affichés, grandes icônes au trait ; menu **＋ Ajouter** (types de tuile expliqués) ; menu **Canvas** (fond, tonalité, lien, magnétisme, exports, duplication, suppression à l'écart) ; zoom en bas à droite ; palette de dessin verticale aux réglages contextuels ; bulles d'aide avec raccourcis ; raccourcis N, Maj+D, K, F (pas de conflit avec ceux de SP) ; tutoriels mis à jour |
@@ -473,7 +474,7 @@ Vérifiées dans le code source de Super Productivity (tag `v20.1.0`) ou par des
 
 ## 10. Méthode de test
 
-Version 1.7.0 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
+Version 1.7.1 testée dans Chromium (Playwright) avec une **API simulée** de Super Productivity, qui reproduit le contrôle de provenance des messages de SP, avec les vrais `plugin.js` et `index.html` du ZIP :
 - deux entrées de menu CRM et Canvas ; passage de l'un à l'autre sans rechargement de l'interface ;
 - tutoriels FR puis EN, épinglés, tous les types de tuile, photos affichées, 26 tuiles enregistrées (dont une tuile Coffre par tutoriel) ; tutoriel EN ouvert quand SP est en anglais ;
 - pas de nouveau tutoriel au rechargement ; pas de rappel de sauvegarde au premier lancement ;
@@ -486,6 +487,7 @@ Version 1.7.0 testée dans Chromium (Playwright) avec une **API simulée** de Su
 - sauvegarde puis restauration dans une installation vierge : documents, dossier vide, liens et tuiles Coffre récupérés, documents d'exemple non dupliqués ;
 - paiements partiels : ancienne facture « Payée » reprise comme réglée, acompte de 600 sur 1 800 (Partiellement payée, reste dû 1 200), tableau de bord recalculé, « Tout payé », suppression d'un règlement ;
 - `plugin.js` : messages qui suivent la langue de SP, kDrive sans jeton / jeton refusé / sans réponse / fichier trop lourd (annoncé ou non) / réponse illisible, fichier abîmé au téléchargement, tags automatiques (tag ajouté entre-temps gardé, tâche changée de projet ignorée, seconde tentative) ;
+- liste 1.7.1 : bouton ⋯ (toutes les entrées), renommer un canvas non ouvert, clic droit › Enregistrer comme modèle, double-clic › Renommer, menu d'un modèle, suppression d'un canvas non ouvert (le canvas ouvert reste), Échap ;
 - modèles 1.7.0 : 3 modèles fournis (FR et EN), tutoriel ouvert en premier, section repliée puis dépliée, « + Nouveau » depuis un modèle (6 tuiles, 3 dessins, modèle intact), renommage indépendant, « Enregistrer comme modèle », menu d'un modèle, export puis import dans « Modèles », « Ne plus en faire un modèle », fiche client › + Canvas depuis un modèle (lié au client, tuiles et dessins copiés, Canvas ouvert) ;
 - 1.6.1 : tuile Coffre créée depuis les documents cochés, bouton principal survolé, liste déroulante en thème sombre ;
 - barre 1.6.0 : groupes et noms visibles, anciens boutons retirés, bulle d'aide avec raccourci, touche N et menu Ajouter (6 types, ajout, fermeture, Échap), menu Canvas (toutes les entrées, magnétisme enregistré, duplication), Maj+D et réglages contextuels de la palette, Échap en deux temps, touches K et F, fenêtre étroite (noms repliés, une seule ligne) en thème clair, menus traduits en anglais ;

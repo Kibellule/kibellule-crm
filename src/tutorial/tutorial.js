@@ -100,6 +100,7 @@
           '- **✏️ Dessiner** (Maj+D) : flèches, cadres, formes et textes ; outil **Sélection** pour déplacer tuiles et dessins ensemble\n' +
           '- Ctrl+Z / Ctrl+Maj+Z : annuler, refaire\n' +
           '- **🧩 Modèles** (liste à gauche) : des canvas prêts à reprendre avec « + Nouveau » ; menu Canvas › Enregistrer comme modèle\n' +
+          '- Dans la liste à gauche, **⋯** ou **clic droit** sur un canvas : renommer, dupliquer, modèle, supprimer\n' +
           '- Survole un bouton : son nom et son raccourci s’affichent\n' +
           '- **Sauvegarde** de tous les canvas : en bas de la liste' },
       ],
@@ -180,6 +181,7 @@
           '- **✏️ Draw** (Shift+D): arrows, frames, shapes and text; **Select** tool to move tiles and drawings together\n' +
           '- Ctrl+Z / Ctrl+Shift+Z: undo, redo\n' +
           '- **🧩 Templates** (list on the left): ready-made canvases to start from with “+ New”; Canvas menu › Save as template\n' +
+          '- In the list on the left, **⋯** or **right-click** a canvas: rename, duplicate, template, delete\n' +
           '- Hover a button to see its name and shortcut\n' +
           '- **Backup** of all canvases: at the bottom of the list' },
       ],
