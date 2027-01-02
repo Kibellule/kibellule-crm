@@ -44,6 +44,7 @@ Contenu du ZIP :
 | `src/shell/index.html` | Page d'accueil qui affiche l'une ou l'autre interface |
 | `src/tutorial/` | Contenu des deux canvas tutoriels, images et documents joints |
 | `src/plugin.js` | Code exécuté dans la fenêtre principale de SP |
+| `src/standalone/` | Kozider, la version de Canvas sans Super Productivity : voir [kozider.md](kozider.md) (jamais inclus dans le plugin) |
 | `build.py` | Assemble `plugin/` et `dist/kibellule-crm-<version>.zip` (`python3 build.py`) |
 | `tests/` | Tests Playwright avec une imitation de SP (`node tests/test.js`) |
 
