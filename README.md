@@ -13,7 +13,7 @@ Plugin pour [Super Productivity](https://super-productivity.com) (version 20.1.0
 
 ![Dessin sur le canvas : flèches, cadres et texte entre les tuiles](docs/images/canvas-dessin.jpg)
 
-**Dernière version : [1.7.0](https://github.com/Kibellule/kibellule-crm/releases/latest)** — **modèles de canvas** : enregistre ta façon de présenter un projet ou une charte graphique et repars-en en un clic, y compris depuis la fiche d'un client du CRM ; trois modèles fournis.
+**Dernière version : [1.7.1](https://github.com/Kibellule/kibellule-crm/releases/latest)** — **modèles de canvas** : enregistre ta façon de présenter un projet ou une charte graphique et repars-en en un clic, y compris depuis la fiche d'un client du CRM ; trois modèles fournis. Et dans la liste des canvas, un bouton **⋯** ou un **clic droit** pour renommer, dupliquer, faire un modèle ou supprimer.
 
 
 ## Installation
