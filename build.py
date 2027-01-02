@@ -109,7 +109,7 @@ def build_standalone():
     """Canvas seul, en une page : dist/kibellule-canvas-<version>.html"""
     canvas = read('canvas', 'index.html')
     alt = json.loads(read('standalone', 'textes.json'))
-    for original, _, _ in alt:
+    for original, *_ in alt:
         if original not in canvas:
             raise SystemExit('src/standalone/textes.json : texte absent de Canvas : ' + original)
 
@@ -118,6 +118,7 @@ def build_standalone():
 
     inside = fill(read('standalone', 'inside.js'), '/*@@ALT_TEXTS@@*/', js(alt))
     inside = fill(inside, '/*@@TUTO_LOGO@@*/', js(data_url('tutorial/logo.jpg', 'image/jpeg')))
+    inside += read('standalone', 'touch.js')
     # du tutoriel du plugin, on ne garde que les modèles fournis
     start = '  /* ================= Modèles fournis'
     tuto = read('tutorial', 'tutorial.js')
@@ -130,6 +131,7 @@ def build_standalone():
                 '<title>Kibellule Canvas</title>\n<meta name="generator" content="Kibellule Canvas %s">\n<script>\n%s</script>'
                 % (STANDALONE_VERSION, read('standalone', 'adapter.js')))
     page = fill(page, '</style>\n</head>', read('standalone', 'style.css') + '</style>\n</head>')
+    page = fill(page, 'content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"')
     # les messages restent dans la page, même si elle est affichée dans le cadre d'un autre site
     page = fill(page, 'if (e.source !== window.parent) return;', 'if (e.source !== window) return;')
     page = fill(page, "window.parent.postMessage({ type: 'PLUGIN_MESSAGE', messageId, message }, '*');",

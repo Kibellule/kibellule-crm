@@ -7,7 +7,8 @@
      build.py vérifie que chaque texte d'origine existe toujours dans src/canvas/index.html. */
   const ALT_TEXTS = /*@@ALT_TEXTS@@*/;
   const ALT = {};
-  ALT_TEXTS.forEach(([from, fr, en]) => { ALT[from] = fr; EN[fr] = en; });
+  const TOUCH = window.matchMedia('(hover: none)').matches; // textes marqués « tactile » : seulement sur téléphone et tablette
+  ALT_TEXTS.forEach(([from, fr, en, mode]) => { if (mode && !TOUCH) return; ALT[from] = fr; EN[fr] = en; });
   const pluginT = t;
   t = (fr, p) => pluginT(ALT[fr] != null ? ALT[fr] : fr, p);
 
@@ -83,10 +84,10 @@
         'Ce canvas est un **mini tuto** : déplace, modifie ou supprime les tuiles librement.',
       data: '## ⚠️ Tes données\n\nElles restent **dans ce navigateur**, sur cet appareil. Rien n’est envoyé en ligne, sauf l’adresse d’un site si tu demandes sa capture.\n\n' +
         'Vider les données du navigateur **efface tes canvas** : fais des **sauvegardes** (bas de la liste à gauche).',
-      list: ['Premiers pas', 'Ouvrir ce tutoriel', 'Double-clic sur le fond : une note', 'Glisser une photo sur le canvas', '« + Nouveau » : partir d’un modèle', 'Faire une sauvegarde'],
+      list: ['Premiers pas', 'Ouvrir ce tutoriel', 'Double-clic : nouvelle note', 'Glisser une photo sur le canvas', '« + Nouveau » : un modèle', 'Faire une sauvegarde'],
       note: '## Une note Markdown\n\nDouble-clique pour la modifier.\n\n**gras**, *italique*, ~~barré~~, `code`\n\n> Une citation\n\n- [x] Une case cochée\n- [ ] Une case à cocher : clique dessus !',
       tips: '## Organiser et partager\n\n- **＋ Ajouter** (touche N) : note, liste, lien, photo, document\n- **✏️ Dessiner** (Maj+D), **F** pour tout afficher, Ctrl+Z pour annuler\n' +
-        '- Menu **Canvas** : fond, tonalité, modèle, export en image JPG ou en Markdown\n- **⋯** ou clic droit dans la liste : renommer, dupliquer, supprimer\n- Langue et thème : en bas à gauche',
+        '- Menu **Canvas** : fond, tonalité, modèle, export en image JPG ou en Markdown\n- **⋯** ou clic droit dans la liste : renommer, dupliquer, supprimer\n- Langue et thème : en bas de la liste\n- Au doigt : pince pour zoomer',
       plugin: 'Canvas existe aussi en plugin, relié à un CRM, tes projets et tes tâches. Les **sauvegardes** passent de l’un à l’autre.',
       vaultCard: 'Coffre à MD',
     },
@@ -102,10 +103,10 @@
         'This canvas is a **mini tutorial**: move, edit or delete the tiles freely.',
       data: '## ⚠️ Your data\n\nIt stays **in this browser**, on this device. Nothing is sent online, except a site address when you ask for its screenshot.\n\n' +
         'Clearing the browser data **erases your canvases**: make **backups** (bottom of the list on the left).',
-      list: ['First steps', 'Open this tutorial', 'Double-click background: a note', 'Drop a photo on the canvas', '“+ New”: start from a template', 'Make a backup'],
+      list: ['First steps', 'Open this tutorial', 'Double-click: new note', 'Drop a photo on the canvas', '“+ New”: pick a template', 'Make a backup'],
       note: '## A Markdown note\n\nDouble-click to edit it.\n\n**bold**, *italic*, ~~strikethrough~~, `code`\n\n> A quote\n\n- [x] A checked box\n- [ ] A checkbox: click it!',
       tips: '## Organize and share\n\n- **＋ Add** (N key): note, list, link, photo, document\n- **✏️ Draw** (Shift+D), **F** to show everything, Ctrl+Z to undo\n' +
-        '- **Canvas** menu: background, tone, template, export as a JPG image or Markdown\n- **⋯** or right-click in the list: rename, duplicate, delete\n- Language and theme: bottom left',
+        '- **Canvas** menu: background, tone, template, export as a JPG image or Markdown\n- **⋯** or right-click in the list: rename, duplicate, delete\n- Language and theme: bottom of the list\n- Touch: pinch to zoom',
       plugin: 'Canvas also exists as a plugin, connected to a CRM, your projects and your tasks. **Backups** move from one to the other.',
       vaultCard: 'MD vault',
     },
@@ -125,10 +126,10 @@
         { type: 'image', assetId: logo, fileName: 'kibellule.jpg', title: 'Kibellule', caption: '', frameless: true, hideTitle: true, color: 'none', x: 48, y: 48, w: 240, h: 240 },
         { type: 'note', color: 'yellow', x: 312, y: 48, w: 456, h: 264, content: T.hello },
         { type: 'note', color: 'red', x: 792, y: 48, w: 408, h: 264, content: T.data },
-        { type: 'list', color: 'green', title: T.list[0], x: 48, y: 336, w: 360, h: 288, items: T.list.slice(1).map((text, i) => ({ id: uid(), text, done: !i })) },
+        { type: 'list', color: 'green', title: T.list[0], x: 48, y: 336, w: 360, h: 312, items: T.list.slice(1).map((text, i) => ({ id: uid(), text, done: !i })) },
         { type: 'note', color: 'orange', x: 432, y: 336, w: 336, h: 336, content: T.note },
         { type: 'note', color: 'blue', x: 792, y: 336, w: 408, h: 336, content: T.tips },
-        { type: 'vault', color: 'brown', title: T.vaultCard, docs: [vid], x: 48, y: 648, w: 360, h: 144 },
+        { type: 'vault', color: 'brown', title: T.vaultCard, docs: [vid], x: 48, y: 672, w: 360, h: 144 },
         { type: 'link', color: 'cyan', url: 'https://github.com/Kibellule/kibellule-crm', title: 'Kibellule CRM', x: 792, y: 696, w: 408, h: 192, description: T.plugin },
       ].map((k) => Object.assign({ id: uid(), created: now, tuto: true }, k));
       c.drawing = [

@@ -1,5 +1,6 @@
 /* Tests de Canvas autonome dans Chromium, et de l'échange de sauvegardes avec le plugin (imitation de SP : tests/host.html).
-   Lancer après « python3 build.py » et « python3 build.py standalone » :  node tests/standalone.test.js */
+   Lancer après « python3 build.py » et « python3 build.py standalone » :  node tests/standalone.test.js
+   Un seul scénario :  node tests/standalone.test.js telephone */
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -190,6 +191,89 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
       ok(await waitStore(p, (s) => s.includes('Volumineux') && s.length > 11e6), '12 Mo de documents enregistrés');
       await Promise.all([pl.page.context().close(), pl2.page.context().close(), p.context().close()]);
     },
+    async telephone() {
+      const p = await open({ viewport: { width: 360, height: 700 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+      await waitTitle(p, 'Découvrir Canvas');
+      const cdp = await p.context().newCDPSession(p);
+      const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+      const gesture = async (from, to) => { // tous les doigts se posent l'un après l'autre, bougent, puis se lèvent
+        for (let i = 1; i <= from.length; i++) await touch('touchStart', from.slice(0, i));
+        for (let s = 1; s <= 8; s++) await touch('touchMove', from.map(([x, y], i) => [x + (to[i][0] - x) * s / 8, y + (to[i][1] - y) * s / 8]));
+        await touch('touchEnd', []);
+        await p.waitForTimeout(350); // Chromium ignore un toucher qui suit un geste de trop près
+      };
+      const view = () => p.evaluate(() => { const m = new DOMMatrix(getComputedStyle(document.querySelector('#world')).transform); return { x: m.e, y: m.f, z: m.a }; });
+      const reach = (sels) => p.evaluate((list) => list.filter((sel) => { // éléments cachés, hors écran ou recouverts
+        const el = document.querySelector(sel), r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return !r.width || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || !hit || !(el === hit || el.contains(hit));
+      }), sels);
+      const bar = await reach(['#btnSide', '#canvasTitle', '#btnUndo', '#btnRedo', '#btnCanvas', '#btnAdd', '#btnDraw', '#btnVault', '#btnFit']);
+      ok(!bar.length, 'téléphone (360 px) : toutes les commandes sont accessibles' + (bar.length ? ' ; manquent ' + bar : ''));
+      ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'téléphone : pas de débordement en largeur');
+      await p.tap('#btnSide');
+      const side = await reach(['#btnNewCanvas', '#search', '#btnNewFolder', '#btnExportAll', '#btnImportAll', '#kcLang', '#kcTheme']);
+      ok(!side.length, 'téléphone : liste des canvas entièrement accessible' + (side.length ? ' ; manquent ' + side : ''));
+      await p.touchscreen.tap(345, 300);
+      await p.waitForTimeout(450);
+      ok(await p.evaluate(() => document.querySelector('#side').classList.contains('mobile-hidden')), 'téléphone : toucher à côté referme la liste');
+      let a = await view();
+      await gesture([[150, 300], [210, 300]], [[90, 300], [270, 300]]);
+      let b = await view();
+      ok(Math.abs(b.z / a.z - 3) < 0.35 || b.z === 2.5, 'pincer à deux doigts : zoom ' + a.z.toFixed(2) + ' → ' + b.z.toFixed(2));
+      ok(Math.abs((180 - b.x) / b.z - (180 - a.x) / a.z) < 3 && Math.abs((300 - b.y) / b.z - (300 - a.y) / a.z) < 3, 'pincer : le point entre les doigts reste en place');
+      await gesture([[90, 300], [270, 300]], [[150, 300], [210, 300]]);
+      const box = async (loc) => { const r = await loc.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2, r]; };
+      const list = p.locator('.card-list');
+      a = await view();
+      const [, , lr] = await box(list);
+      const lx = Math.max(lr.x, 0) + 60, ly = lr.y + lr.height - 12;
+      await gesture([[lx, ly]], [[lx + 50, ly - 90]]);
+      b = await view();
+      ok(Math.abs(b.x - a.x - 50) < 3 && Math.abs(b.y - a.y + 90) < 3, 'un doigt sur une tuile : la vue se déplace (' + [b.x - a.x, b.y - a.y].map(Math.round) + ')');
+      await list.evaluate((e) => { e.style.height = '150px'; }); // liste trop longue pour sa tuile
+      a = await view();
+      const body = list.locator('.card-body'), [cx, cy] = await box(body);
+      await gesture([[cx, cy]], [[cx, cy - 60]]);
+      await p.waitForTimeout(200);
+      b = await view();
+      ok(Math.abs(b.y - a.y) < 1 && (await body.evaluate((e) => e.scrollTop)) > 10, 'tuile trop longue : son contenu défile au doigt');
+      await gesture([[cx, cy]], [[cx + 60, cy]]);
+      b = await view();
+      ok(Math.abs(b.x - a.x - 60) < 3, 'tuile trop longue : glisser sur le côté déplace la vue (' + Math.round(b.x - a.x) + ')');
+      await list.evaluate((e) => { e.style.height = '312px'; });
+      const check = p.locator('.card-list .li-row input[type="checkbox"]').nth(2);
+      const was = await check.isChecked();
+      await check.tap();
+      ok((await check.isChecked()) !== was, 'toucher une case la coche toujours');
+      const head = p.locator('.card-list .card-label');
+      const pos = () => list.evaluate((e) => [parseFloat(e.style.left), parseFloat(e.style.top)]);
+      const p0 = await pos(), [hx, hy] = await box(head);
+      await gesture([[hx, hy]], [[hx + 40, hy + 40]]);
+      const p1 = await pos();
+      ok(p1[0] > p0[0] + 20 && p1[1] > p0[1] + 20, 'un doigt sur l’en-tête : la tuile se déplace');
+      // dessin : tracé à un doigt, pincement sans tracé parasite
+      const shapes = () => p.evaluate(() => document.querySelectorAll('#drawLayer [data-sid], #drawFront [data-sid], #drawLayer > *, #drawFront > *').length);
+      await p.tap('#btnDraw');
+      const n0 = await shapes();
+      await gesture([[330, 420]], [[300, 560]]);
+      const n1 = await shapes();
+      await gesture([[150, 300], [230, 300]], [[120, 300], [270, 300]]);
+      ok(n1 > n0 && (await shapes()) === n1, 'dessiner au doigt : un tracé, et aucun tracé en pinçant');
+      ok(await p.evaluate(() => getComputedStyle(document.querySelector('#drawBar .db-style')).visibility === 'hidden'), 'dessiner : les réglages laissent la place au dessin');
+      await p.tap('#btnDraw');
+      await p.tap('#btnAdd');
+      await p.waitForTimeout(300);
+      ok(!(await reach(['#addMenu [data-add="note"]', '#addMenu [data-add="file"]'])).length && !/double-clic|Ctrl/i.test(await p.locator('#addMenu').innerText()), 'menu Ajouter : visible en entier, conseils pour le tactile');
+      await p.locator('#addMenu [data-add="note"]').tap();
+      await p.locator('.card textarea').waitFor();
+      await p.setViewportSize({ width: 360, height: 380 }); // le clavier prend la place du bas
+      await p.waitForTimeout(600);
+      const ta = await p.locator('.card textarea').boundingBox();
+      ok(ta.y >= 60 && ta.y < 200, 'clavier ouvert : la note en cours reste visible (haut à ' + Math.round(ta.y) + ' px)');
+      ok((await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.card textarea')).fontSize))) >= 16, 'saisie en 16 px : pas de zoom automatique sur iPhone');
+      await p.context().close();
+    },
     async fichierEtCadre() {
       const f = await open({}, 'file://' + FILE);
       await waitTitle(f, 'Découvrir Canvas');
@@ -208,7 +292,7 @@ async function download(page, act) { const [d] = await Promise.all([page.waitFor
       await e.context().close();
     },
   };
-  await Promise.all(Object.entries(scenarios).map(async ([name, run]) => {
+  await Promise.all(Object.entries(scenarios).filter(([n]) => !process.argv[2] || n === process.argv[2]).map(async ([name, run]) => {
     try { await run(); } catch (e) { ok(false, name + ' : ' + e.message.split('\n').slice(0, 3).join(' ')); }
   }));
   ok(!errs.length, 'aucune erreur JavaScript' + (errs.length ? ' : ' + [...new Set(errs)].join(' | ') : ''));

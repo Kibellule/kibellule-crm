@@ -16,6 +16,8 @@ python3 build.py standalone   # crée dist/kibellule-canvas-<version>.html
 
 **Au premier lancement**, deux tutoriels (français et anglais) et trois modèles sont créés. La langue et le thème suivent le navigateur ; on peut les changer en bas à gauche.
 
+**Au doigt** : un doigt déplace la vue (sur une tuile aussi), deux doigts zooment, deux touchers sur le fond créent une note. L'en-tête d'une tuile sert à la déplacer. Sur téléphone, **Ajouter**, **Dessiner**, **Coffre** et le zoom sont en bas de l'écran, et la liste des canvas s'ouvre avec le bouton en haut à gauche.
+
 **Passer du plugin à la version autonome, ou l'inverse** : bouton **Sauvegarde** d'un côté, **Importer** de l'autre. Tuiles, photos, documents, dessins, fonds, modèles et coffre suivent.
 
 **Mettre à jour** : garder le même navigateur et la même adresse. Pour un fichier ouvert par double-clic, garder le même dossier et le même nom de fichier. Faire une sauvegarde avant.
@@ -33,7 +35,7 @@ python3 build.py standalone   # crée dist/kibellule-canvas-<version>.html
 | Tags et projets SP (`getAllTags`, `getAllProjects`), lien avec un client | Masqués. Le lien d'un canvas importé est gardé et revient avec la sauvegarde |
 | kDrive | Masqué. Une tuile kDrive importée garde son lien « Ouvrir dans kDrive », sans aperçu |
 
-Code : `src/standalone/`. `adapter.js` remplace `PluginAPI` et `plugin.js` ; `inside.js` adapte l'interface et contient le tutoriel ; `textes.json` remplace les textes qui parlent de Super Productivity. `src/canvas/index.html` reste la source commune et le plugin ne reçoit rien de ce dossier.
+Code : `src/standalone/`. `adapter.js` remplace `PluginAPI` et `plugin.js` ; `inside.js` adapte l'interface et contient le tutoriel ; `touch.js` ajoute les gestes et l'affichage sur téléphone ; `textes.json` remplace les textes qui parlent de Super Productivity. `src/canvas/index.html` reste la source commune et le plugin ne reçoit rien de ce dossier.
 
 ## Limites
 
@@ -42,7 +44,7 @@ Code : `src/standalone/`. `adapter.js` remplace `PluginAPI` et `plugin.js` ; `in
 - **500 Ko par fichier joint**, comme dans le plugin, pour que les sauvegardes restent échangeables.
 - L'espace total dépend du navigateur. S'il est plein, un message d'erreur s'affiche.
 - La capture d'un site envoie son adresse à WordPress.com mShots, après accord, comme dans le plugin. Elle n'a pas été essayée avec le vrai service.
-- **Testé dans Chromium seulement.** Firefox, Safari et l'usage au doigt sur téléphone restent à essayer, surtout pour un fichier ouvert par double-clic.
+- **Testé dans Chromium seulement.** Le téléphone est simulé dans Chromium : écran de 360 px, gestes et clavier. Firefox, Safari et l'iPhone restent à essayer, surtout pour un fichier ouvert par double-clic.
 
 ## Tests
 
@@ -51,7 +53,7 @@ python3 build.py && python3 build.py standalone
 node tests/standalone.test.js
 ```
 
-Vérifiés : premier lancement, langue et thème, exports JPG et Markdown, onglet fermé juste après une frappe, deux onglets, fichier ouvert directement, page affichée dans le cadre d'un autre site, 12 Mo de documents, sauvegarde plugin → autonome → plugin sans perte, aucune requête extérieure.
+Vérifiés : premier lancement, langue et thème, exports JPG et Markdown, onglet fermé juste après une frappe, deux onglets, fichier ouvert directement, page affichée dans le cadre d'un autre site, téléphone simulé (commandes accessibles, zoom à deux doigts, déplacement, dessin, clavier), 12 Mo de documents, sauvegarde plugin → autonome → plugin sans perte, aucune requête extérieure.
 
 ## Et ensuite : avis sur la version en ligne
 

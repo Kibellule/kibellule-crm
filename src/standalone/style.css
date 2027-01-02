@@ -3,3 +3,53 @@
   #kcSnacks { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10000; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(560px, 90vw); }
   .kc-snack { padding: 10px 16px; border-radius: 10px; background: #2b2f36; color: #fff; font-size: 13.5px; line-height: 1.4; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); border-left: 4px solid #7b93ff; }
   .kc-snack.success { border-left-color: #40c057; } .kc-snack.warning { border-left-color: #fab005; } .kc-snack.error { border-left-color: #fa5252; }
+
+  /* ---------- Écran tactile ---------- */
+  #app { height: 100dvh; height: var(--kc-h, 100dvh); }
+  @media (pointer: coarse) {
+    /* iPhone : un champ de moins de 16 px fait zoomer toute la page */
+    input[type="text"]:not(.list-title), input[type="search"], input[type="url"], input[type="password"], textarea, select, .kc-prefs select { font-size: 16px !important; }
+    .card-head { min-height: 38px; }
+    .card-actions button, .card-actions .tool-a { min-width: 34px; min-height: 34px; justify-content: center; align-items: center; }
+    .card-resize { width: 30px; height: 30px; }
+    .li-row { min-height: 36px; }
+    .li-row .grip, .li-del { padding: 8px 6px; }
+    .li-row input[type="checkbox"], .md-check { width: 21px; height: 21px; }
+    .li-add { padding-top: 10px; padding-bottom: 10px; }
+    .li-act { min-width: 34px; min-height: 34px; justify-content: center; }
+    #canvasList li:hover .li-title, #canvasList li .li-title { padding-right: 76px; }
+    #canvasList li { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    .side-foot button, .kc-prefs select { min-height: 40px; }
+    #rowMenu .cm-row { min-height: 42px; }
+    #fmtbar { max-width: calc(100vw - 8px); flex-wrap: wrap; }
+    #fmtbar button { min-width: 38px; min-height: 38px; }
+  }
+  #drawBar .db-col { max-height: calc(var(--kc-h, 100dvh) - 150px); overflow-y: auto; justify-content: flex-start; }
+  #drawBar .db-tools, #drawBar .db-done, #drawBar .db-hsep { flex: none; }
+  #drawBar.kc-fold .db-style { opacity: 0; visibility: hidden; }
+  @media (max-width: 720px) {
+    /* en haut : liste, titre, annuler, menu Canvas ; en bas, sous le pouce : Ajouter, Dessiner, Coffre et le zoom */
+    #toolbar { padding: 8px; gap: 8px; }
+    .tb-left { flex: 1 1 auto; }
+    .tb-left .tb-sep { display: none; }
+    #canvasTitle, #toolbar.tighter #canvasTitle { flex: 1 1 60px; width: 60px; min-width: 0; text-overflow: ellipsis; }
+    .tb-right { flex: none; }
+    #status { display: none; }
+    #toolbar .bl:not(.keep) { display: none; }
+    .tb-mid { position: fixed; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+    .tb-mid .tb-b.tb-primary { padding: 0 12px 0 10px; }
+    .tb-mid .chev { display: none !important; }
+    .tb-mid #btnDraw, .tb-mid #btnVault { width: 42px; padding: 0; justify-content: center; }
+    #zoomBox { right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+    #btnZoomOut, #btnZoomIn, #zoomBox .tb-sep { display: none; } /* pincer pour zoomer */
+    #addMenu { top: auto !important; left: 8px !important; bottom: calc(68px + env(safe-area-inset-bottom)); transform-origin: 60px 100% !important; }
+    #cvMenu { max-height: calc(100% - 70px); }
+    .cm-row { min-height: 42px; }
+    #side { z-index: 26; width: min(310px, 86vw); }
+    #side.compact { width: 56px; }
+    #side .side-foot:last-child { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    #side:not(.mobile-hidden) ~ #main::after { content: ''; position: absolute; inset: 0; z-index: 25; background: rgba(0, 0, 0, .35); }
+    #popover { z-index: 29; }
+    #drawBar { z-index: 24; left: 8px; top: 64px; }
+    #kcSnacks { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  }
